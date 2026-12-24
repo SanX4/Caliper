@@ -1,0 +1,20 @@
+<!doctype html><meta charset="utf-8"><title>Setup side picture</title>
+<style>
+html, body { margin: 0; height: 100%; background: #0A1426; overflow: hidden; text-align: center }
+body { font-family: "Segoe UI Variable Display", "Segoe UI"; font-weight: 600; color: #F2F6FF; position: relative }
+img { position: absolute; left: 25%; width: 50%; top: 10.5% }
+p { position: absolute; margin: 0; width: 100% } .a { top: 48%; font-size: 7.4vw; line-height: 1.42 } .b { top: 92%; font-size: 5.6vw; font-weight: 500; color: #77A7FC }
+svg { position: absolute; left: 0; width: 100%; top: 65% }
+</style>
+<img src="../svg/caliper-stacked-on-dark.svg" alt="Caliper"><p class="a">Tasks and plans,<br>for you and your AI</p>
+<svg viewBox="0 0 380 170" stroke-linecap="round" fill="none" stroke-width="5"><path id="rule" stroke="#5B95FF"/><path id="slide" stroke="#33507F"/><path id="meet" stroke="#E3EDFF" stroke-width="7"/></svg>
+<p class="b">Free and open source</p>
+<script>
+// A caliper's two scales: ten spaces below are as long as nine above, so only
+// one pair of lines meets. That pair is the reading.
+const PITCH = 20, MEET = 190, at = (i, pitch) => MEET + i * pitch;
+let above = '', below = '';
+for (let i = -9; i <= 9; i++) if (i) above += `M${at(i, PITCH)} 80v${(i + 10) % 5 ? -30 : -52}`;
+for (let i = -5; i <= 5; i++) if (i) below += `M${at(i, PITCH * 0.9)} 92v${i % 5 ? 28 : 48}`;
+rule.setAttribute('d', above); slide.setAttribute('d', below); meet.setAttribute('d', `M${MEET} 18V150`);
+</script>

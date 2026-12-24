@@ -1,0 +1,28 @@
+[workspace]
+resolver = "2"
+members = ["crates/core", "crates/protocol", "crates/cli", "src-tauri"]
+
+[workspace.package]
+version = "0.3.0"
+edition = "2021"
+authors = ["SanX4"]
+license = "GPL-3.0-only"
+repository = "https://github.com/SanX4/Caliper"
+publish = false
+
+[workspace.dependencies]
+caliper-core = { path = "crates/core" }
+caliper-protocol = { path = "crates/protocol" }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+
+# Size and memory are product goals here, so release favours small over fast.
+[profile.release]
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = "symbols"
+
+[profile.dev]
+debug = "line-tables-only"

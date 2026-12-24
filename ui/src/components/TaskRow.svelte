@@ -1,0 +1,271 @@
+<script lang="ts">
+  import type { Task } from '../lib/api';
+  import { app } from '../lib/app.svelte';
+  import { duration, num, relativeDay, t, timeOf, when } from '../lib/i18n.svelte';
+  import { taskMenu } from '../lib/taskMenu';
+  import Check from './Check.svelte';
+  import Icon from './Icon.svelte';
+  import Menu from './Menu.svelte';
+  import PlayPause from './PlayPause.svelte';
+
+  let { task, ongrab }: { task: Task; ongrab?: (e: PointerEvent) => void } = $props();
+
+  const done = $derived(app.ticking.has(task.id) ? !task.done : !!task.done);
+  const active = $derived(app.timer.task_id === task.id);
+  const chosen = $derived(app.selected.has(task.id) || app.openId === task.id);
+  const current = $derived(app.cursor === task.id);
+  const subs = $derived(task.subtasks ?? []);
+  const late = $derived(!done && !!task.due && task.due.slice(0, 10) < app.today.day);
+  const spent = $derived(active ? app.elapsed / 60000 : (task.spent_min ?? 0));
+  /** On other screens than these two, the day has to be said. */
+  const dated = $derived(app.route.view === 'today' || app.route.view === 'upcoming');
+  const dueNow = $derived(task.due?.slice(0, 10) === app.today.day);
+  const deadline = $derived(task.deadline?.slice(0, 10) ?? '');
+
+  let row: HTMLDivElement;
+  let menu: Menu;
+  $effect(() => {
+    // Follow the keyboard, but never take the focus out of a text field.
+    if (current && document.activeElement?.closest('[data-tasks]')) row.focus({ preventScroll: false });
+  });
+
+  /** A command goes for all selected tasks when this is one of them. */
+  const several = $derived(app.selected.has(task.id) ? app.visible.filter((x) => app.selected.has(x.id)) : [task]);
+  const items = $derived(taskMenu(task, several));
+
+  function click(e: MouseEvent) {
+    app.pick(task.id, e.shiftKey ? 'range' : e.ctrlKey ? 'toggle' : 'one');
+    if (!e.shiftKey && !e.ctrlKey) app.open(task.id);
+  }
+  function openMenu(e: MouseEvent) {
+    e.preventDefault();
+    if (!app.selected.has(task.id)) app.pick(task.id, 'one');
+    menu.openAt(e.clientX, e.clientY);
+  }
+  const act = (e: MouseEvent, run: () => void) => {
+    e.stopPropagation();
+    run();
+  };
+</script>
+
+<!-- Its keys are handled for the whole list, in App.svelte. -->
+<!-- svelte-ignore a11y_click_events_have_key_events -->
+<div
+  bind:this={row}
+  class={['row', { chosen, done, active }]}
+  role="button"
+  tabindex={current || (!app.cursor && app.visible[0]?.id === task.id) ? 0 : -1}
+  aria-pressed={chosen}
+  aria-label={task.title}
+  aria-haspopup="menu"
+  aria-keyshortcuts="Space Enter T Delete"
+  data-id={task.id}
+  onclick={click}
+  oncontextmenu={openMenu}
+  onfocus={(e) => e.target === row && (app.cursor = task.id)}
+  onpointerdown={ongrab}
+>
+  <Check {done} running={active} onchange={(d) => app.setDone([task], d)} />
+
+  <span class="text">
+    <span class="title cut own-dir">{task.title}</span>
+    <span class="where">
+      {#if late}
+        <span class="late" title={t('overdue')}><Icon name="event" size={14} />{relativeDay(task.due!, app.today.day)}</span>
+      {:else if task.due && !dated && !done}
+        <span class="when" title={when(task.due, app.today.day)}><Icon name={dueNow ? 'today' : 'event'} size={14} />{when(task.due, app.today.day)}</span>
+      {:else if task.due && timeOf(task.due)}
+        <span class="when" title={when(task.due, app.today.day)}><Icon name="alarm" size={14} />{num(timeOf(task.due))}</span>
+      {/if}
+      {#if deadline}
+        <span class={{ late: !done && deadline < app.today.day, soon: !done && deadline === app.today.day }} title={t('task.deadlineShort', { date: when(task.deadline!, app.today.day) })}
+          ><Icon name="flag" size={14} />{relativeDay(deadline, app.today.day)}</span
+        >
+      {/if}
+      {#if task.parent}
+        <span><Icon name="subtasks" size={14} /><span class="cut own-dir">{task.parent}</span></span>
+      {:else}
+        <span><i style:color={app.colorOf(task.project_id)}><Icon name={task.project_id ? 'project' : 'inbox'} size={14} /></i><span class="cut own-dir">{task.project ?? t('inbox')}</span></span>
+      {/if}
+      {#each task.tags ?? [] as name (name)}<span><i class="tag"><Icon name="tag" size={14} /></i><span class="cut own-dir">{name}</span></span>{/each}
+      {#if subs.length}<span title={t('task.subtasks')}><Icon name="subtasks" size={14} />{num(`${subs.filter((s) => s.done).length}/${subs.length}`)}</span>{/if}
+      {#if task.has_notes}<span title={t('task.notes')}><Icon name="note" size={14} /></span>{/if}
+      {#if task.repeats}<span title={t('task.repeats')}><Icon name="repeat" size={14} /></span>{/if}
+    </span>
+  </span>
+
+  {#if task.priority === 'high'}<span class="urgent" title={`${t('task.priority')}: ${t('priority.high')}`}><Icon name="urgent" /></span>{/if}
+
+  <span class="end">
+    <span class="time">
+      {#if spent >= 1 || active}<span>{duration(Math.floor(spent))}</span>{/if}
+      {#if task.estimate_min && !(done && spent >= 1)}<span>{duration(task.estimate_min)}</span>{/if}
+    </span>
+    <span class="actions">
+      <button type="button" class="icon-button" tabindex="-1" aria-label={t(active ? 'task.stop' : 'task.start')} title={t(active ? 'task.stop' : 'task.start')} onclick={(e) => act(e, () => app.toggleTimer(task.id))}
+        ><PlayPause playing={active} /></button
+      >
+      <button type="button" class="icon-button" tabindex="-1" aria-label={t('task.open')} title={t('task.open')} onclick={(e) => act(e, () => (app.pick(task.id, 'one'), app.open(task.id)))}><Icon name="panel" /></button>
+    </span>
+  </span>
+
+  {#if task.estimate_min && spent > 0 && !done}
+    <span class="progress" style:--rest={`${Math.max(0, 100 - (spent / task.estimate_min) * 100)}%`}></span>
+  {/if}
+  <Menu bind:this={menu} {items} label={t('task.more')} wide />
+</div>
+
+<style>
+  .row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    height: 54px;
+    padding-inline: var(--bleed);
+    border-radius: var(--radius-m);
+    transition: background-color var(--quick) var(--ease);
+  }
+  .row.active:not(.done) {
+    background: var(--current);
+    box-shadow: var(--shadow-1);
+  }
+  .row.chosen:not(.active) {
+    background: var(--selected);
+  }
+  .row:focus-visible {
+    outline-offset: -2px;
+  }
+  /* The box that is seen stands on the edge of the icons, and its title on that
+     of the texts. */
+  .row > :global(.check) {
+    margin-inline: -10px calc(var(--space-3) - 10px);
+  }
+  .text {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    padding-inline-end: var(--space-3);
+    transition: opacity var(--smooth) var(--ease);
+  }
+  .title {
+    justify-self: start;
+    max-width: 100%;
+    font-weight: 500;
+    line-height: var(--high-2);
+  }
+  .done .text,
+  .done .time,
+  .done > :global(.check) {
+    opacity: 0.45;
+  }
+  .done .title {
+    text-decoration: line-through;
+  }
+  /* What does not fit wraps out of sight. The distance between two of them is
+     so much larger than that to its icon that each icon belongs to one word. */
+  .where {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 14px;
+    height: var(--high-1);
+    overflow: hidden;
+    font-size: var(--size-1);
+    line-height: var(--high-1);
+    color: var(--text-2);
+  }
+  .where > span {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    max-width: 100%;
+    min-width: 0;
+    white-space: nowrap;
+  }
+  .tag {
+    color: var(--tag);
+  }
+  .when {
+    color: var(--text);
+  }
+  .where > .late {
+    color: var(--danger-text);
+  }
+  .soon {
+    color: var(--warning-text);
+  }
+  .urgent {
+    flex: none;
+    margin-inline-end: var(--space-2);
+    color: var(--urgent);
+  }
+  .done .urgent {
+    opacity: 0.45;
+  }
+  .end {
+    flex: none;
+    display: grid;
+    align-items: center;
+    justify-items: end;
+    min-width: max(var(--lengths), 2 * var(--control));
+  }
+  .end > * {
+    grid-area: 1 / 1;
+  }
+  /* Spent over estimated, as in a fraction. */
+  .time {
+    display: grid;
+    text-align: end;
+    font-size: var(--size-1);
+    line-height: var(--high-1);
+    color: var(--text-2);
+  }
+  .time span + span {
+    border-top: 1px solid var(--divider);
+  }
+  .active .time {
+    color: var(--text);
+  }
+  /* The last icon, not its button, stands on the edge. */
+  .actions {
+    display: flex;
+    margin-inline-end: -8px;
+    visibility: hidden;
+    opacity: 0;
+    translate: calc(var(--way, 1) * 6px) 0;
+    transition:
+      opacity var(--quick) var(--ease),
+      translate var(--time-open) var(--spring-open),
+      visibility var(--quick);
+  }
+  :global([dir='rtl']) .actions {
+    --way: -1;
+  }
+  .time {
+    transition: opacity var(--quick) var(--ease);
+  }
+  .row:hover .actions {
+    visibility: visible;
+    opacity: 1;
+    translate: 0 0;
+  }
+  .row:hover .time {
+    opacity: 0;
+  }
+  .progress {
+    position: absolute;
+    bottom: 0;
+    inset-inline: var(--bleed);
+    height: 3px;
+    background: var(--running);
+    clip-path: inset(0 var(--rest) 0 0 round 2px);
+    transition: clip-path var(--time-settle) var(--spring-settle);
+  }
+  :global([dir='rtl']) .progress {
+    clip-path: inset(0 0 0 var(--rest) round 2px);
+  }
+  @container (max-width: 480px) {
+    .end {
+      min-width: calc(2 * var(--control));
+    }
+  }
+</style>

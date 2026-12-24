@@ -1,0 +1,42 @@
+# Caliper decisions
+
+Short records of choices that shape the program. A changed decision gets a new entry that replaces
+the old one.
+
+## 1. Rust and Tauri, with all rules in Rust
+The window only shows things. With it closed, the timer, reminders and AI apps work on, in one
+process with about 6 MB of memory.
+
+## 2. Svelte with hand-written CSS
+The interface is small, and looks like itself and not like a kit of parts.
+
+## 3. The web view is destroyed when the window is closed
+It is by far the largest part in memory. Opening the window again within a minute is instant, and
+later takes a moment.
+
+## 4. An AI may do anything that can be undone
+Asking before each change would make an AI useless as a helper. Instead every change is shown,
+listed with the name of the AI, and can be taken back. What cannot be undone, such as emptying the
+trash, is for people only.
+
+## 5. MCP over a named pipe, with no port
+Only programs of the same Windows user can reach the app. A local web server would be open to every
+program, and to pages in a browser.
+
+## 6. Features and colours follow Super Productivity
+Its way of working is proven, and people who know it can start at once. The code is new. Typed tasks
+and repeats must give the same answers as the original, and tests compare them.
+
+## 7. Two calendars, one kind of date
+Dates are stored as Gregorian. Whether a task that repeats monthly follows Gregorian or Jalali months
+is the person's choice.
+
+## 8. Installed for one person
+Tasks belong to a person, and no step of the setup needs administrator rights.
+
+## 9. GPL-3.0-only
+Whoever passes on a changed Caliper passes on its source too.
+
+## 10. The default drawing engine of WebView2 is switched off
+Without Graphite, and with the network service inside the browser's process, the window takes about
+30 MB less. Scrolling is as fast.

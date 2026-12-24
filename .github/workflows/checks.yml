@@ -1,0 +1,22 @@
+# Builds the interface, checks its types and runs the tests.
+name: checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  tests:
+    name: Tests
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: rustup update stable
+      - run: npm ci --prefix ui
+      - run: npm run check --prefix ui
+      - run: npm run build --prefix ui
+      - run: cargo test --workspace --locked

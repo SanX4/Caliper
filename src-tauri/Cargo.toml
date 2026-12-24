@@ -1,0 +1,30 @@
+[package]
+name = "caliper"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[build-dependencies]
+tauri-build = { version = "2.8.1", features = [] }
+
+[dependencies]
+caliper-core.workspace = true
+caliper-protocol.workspace = true
+serde.workspace = true
+serde_json = { workspace = true, features = ["preserve_order"] }
+tauri = { version = "2.13.1", default-features = false, features = ["wry", "compression", "common-controls-v6", "tray-icon"] }
+
+[target.'cfg(windows)'.dependencies]
+# The version Tauri uses, so it is not built twice.
+windows = { version = "0.62.2", default-features = false, features = ["Data_Xml_Dom", "Foundation", "UI_Notifications"] }
+windows-sys = { version = "0.61.2", features = [
+  "Win32_Foundation", "Win32_Globalization", "Win32_Graphics_Dwm", "Win32_Graphics_Gdi", "Win32_System_LibraryLoader", "Win32_System_Power", "Win32_System_ProcessStatus", "Win32_System_Registry",
+  "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_UI_Controls_Dialogs", "Win32_UI_HiDpi", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging",
+] }
+
+[features]
+# Serve the bundled UI instead of the dev server. Every packaged build needs it.
+custom-protocol = ["tauri/custom-protocol"]

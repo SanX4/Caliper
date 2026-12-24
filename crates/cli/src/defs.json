@@ -1,0 +1,144 @@
+{
+  "request_id": { "type": "string", "description": "Optional unique id. Repeating a request with the same id does nothing twice" },
+  "date": { "type": ["string", "null"], "description": "YYYY-MM-DD, YYYY-MM-DDTHH:MM (local time), or words such as 'tomorrow 10:00', 'next friday'. Jalali dates work too: 1405-01-20" },
+  "position": {
+    "type": "object",
+    "description": "Exactly one of before, after, to",
+    "properties": {
+      "in": { "enum": ["project", "today", "day"], "description": "Which list to reorder: day is the day the task is due. Default: the project, inbox or parent task" },
+      "before": { "type": "string", "description": "Task id" },
+      "after": { "type": "string", "description": "Task id" },
+      "to": { "enum": ["top", "bottom"] }
+    },
+    "additionalProperties": false
+  },
+  "repeat": {
+    "description": "Words such as 'every monday', 'every 2 weeks', or an object. null ends the repetition",
+    "anyOf": [
+      { "type": "string" },
+      { "type": "null" },
+      {
+        "type": "object",
+        "properties": {
+          "cycle": { "enum": ["daily", "weekly", "monthly", "yearly"] },
+          "every": { "type": "integer", "description": "2 with weekly means every other week" },
+          "weekdays": { "type": "array", "items": { "enum": ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] } },
+          "month_week": { "type": ["integer", "null"], "description": "1 to 4, or -1 for the last. Goes with month_weekday" },
+          "month_weekday": { "type": ["string", "null"] },
+          "month_last_day": { "type": "boolean" },
+          "start": { "type": "string" },
+          "until": { "type": ["string", "null"] },
+          "from_completion": { "type": "boolean", "description": "Count from the day the task was completed" },
+          "fall_behind": { "enum": ["keep", "latest", "wait"], "description": "When copies are missed: keep them all, keep only the latest, or wait until the current one is done" },
+          "paused": { "type": "boolean" },
+          "resume_day": { "type": ["string", "null"] },
+          "skip": { "type": "array", "items": { "type": "string" }, "description": "Days to leave out" }
+        },
+        "additionalProperties": false
+      }
+    ]
+  },
+  "project": {
+    "type": "object",
+    "properties": {
+      "id": { "type": "string", "description": "For update: id or current title" },
+      "title": { "type": "string" },
+      "color": { "type": ["string", "null"], "description": "Projects. Such as #916B60" },
+      "folder": { "type": ["string", "null"], "description": "Projects: the folder it is in" },
+      "hidden": { "type": "boolean", "description": "Projects: hide from the sidebar" },
+      "archived": { "type": "boolean", "description": "Projects" },
+      "parent": { "type": ["string", "null"], "description": "Folders: the folder it is in" },
+      "project": { "type": "string", "description": "Sections: the project it divides" },
+      "position": { "type": "integer", "description": "Place in the list, from 0" }
+    },
+    "additionalProperties": false
+  },
+  "tag": {
+    "type": "object",
+    "properties": {
+      "id": { "type": "string", "description": "For update: id or current title" },
+      "title": { "type": "string" },
+      "color": { "type": ["string", "null"] },
+      "position": { "type": "integer" }
+    },
+    "additionalProperties": false
+  },
+  "note": {
+    "type": "object",
+    "properties": {
+      "id": { "type": "string" },
+      "content": { "type": "string", "description": "Markdown" },
+      "project": { "type": ["string", "null"] },
+      "pinned": { "type": "boolean" },
+      "position": { "type": "integer" }
+    },
+    "additionalProperties": false
+  },
+  "habit": {
+    "type": "object",
+    "properties": {
+      "id": { "type": "string", "description": "For update: id or current title" },
+      "title": { "type": "string" },
+      "kind": { "enum": ["count", "time"] },
+      "goal": { "type": "integer", "description": "Per day: a count, or minutes for time habits" },
+      "weekdays": { "type": "array", "items": { "enum": ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] } },
+      "direction": { "enum": ["build", "avoid"], "description": "avoid: stay under the goal" },
+      "archived": { "type": "boolean" },
+      "position": { "type": "integer" }
+    },
+    "additionalProperties": false
+  },
+  "board": {
+    "type": "object",
+    "properties": {
+      "id": { "type": "string", "description": "For update: id or current title" },
+      "title": { "type": "string" },
+      "cols": { "type": "integer", "description": "Panels next to each other, 1 to 6. 0: all of them" },
+      "panels": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "title": { "type": "string" },
+            "tags": { "type": "array", "items": { "type": "string" }, "description": "Shows tasks with all of these tags" },
+            "without_tags": { "type": "array", "items": { "type": "string" } },
+            "project": { "type": ["string", "null"] },
+            "status": { "enum": ["open", "done", "all"] }
+          },
+          "required": ["title"],
+          "additionalProperties": false
+        }
+      },
+      "position": { "type": "integer" }
+    },
+    "additionalProperties": false
+  },
+  "task_fields": {
+    "title": { "type": "string" },
+    "notes": { "type": "string", "description": "Markdown" },
+    "project": { "type": ["string", "null"], "description": "Title or id. null or 'inbox' for no project" },
+    "section": { "type": ["string", "null"], "description": "Title or id of a section in the project" },
+    "parent": { "type": ["string", "null"], "description": "Id of the task this is a subtask of" },
+    "tags": { "type": "array", "items": { "type": "string" }, "description": "Titles. Replaces all tags" },
+    "due": { "$ref": "#/$defs/date" },
+    "remind_min": { "type": ["integer", "null"], "description": "Remind this many minutes before the due time" },
+    "deadline": { "$ref": "#/$defs/date" },
+    "estimate_min": { "type": ["number", "null"] },
+    "priority": { "enum": ["low", "medium", "high", null] },
+    "done": { "type": "boolean" },
+    "backlog": { "type": "boolean", "description": "Put aside in the project's backlog" },
+    "archived": { "type": "boolean" },
+    "repeat": { "$ref": "#/$defs/repeat" },
+    "position": { "$ref": "#/$defs/position" },
+    "attachments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": { "title": { "type": "string" }, "path": { "type": "string", "description": "File path or web address" } },
+        "required": ["path"],
+        "additionalProperties": false
+      }
+    },
+    "subtasks": { "type": "array", "items": { "type": "object" }, "description": "New subtasks, with the same fields as a new task" }
+  }
+}

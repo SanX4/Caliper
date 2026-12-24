@@ -1,0 +1,513 @@
+/* It has a space of its own, which makes it the font that lines are laid out
+   by in Persian. The two overrides put the line where Persian letters, and the
+   digits, look centred next to icons and in buttons. */
+@font-face {
+  font-family: 'Vazirmatn';
+  src: url('../assets/vazirmatn.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: block;
+  ascent-override: 88%;
+  descent-override: 28%;
+  line-gap-override: 0%;
+  unicode-range: U+0020, U+00A0, U+0600-06FF, U+200C-200F, U+2026, U+00AB, U+00BB, U+2039, U+203A, U+FB50-FB9F;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font: 400 var(--size-2) / var(--high-2) var(--font);
+  overflow: hidden;
+  user-select: none;
+  cursor: default;
+}
+
+h1,
+h2,
+h3,
+p,
+ul {
+  margin: 0;
+  padding: 0;
+}
+ul {
+  list-style: none;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+button {
+  background: none;
+  border: 0;
+  padding: 0;
+  text-align: start;
+}
+input,
+textarea {
+  user-select: text;
+}
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-2);
+  opacity: 1;
+}
+
+:focus {
+  outline: none;
+}
+:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+}
+
+::selection {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+/* A task's direction follows its own text, whatever the language of the UI.
+   It stays on the side of its surroundings, next to its checkbox or icon. */
+.own-dir {
+  unicode-bidi: plaintext;
+  text-align: -webkit-match-parent;
+}
+
+/* Digits of equal width, for numbers below each other and for those that run.
+   Everywhere else the narrow 1 of Persian would stand alone. */
+.figures {
+  font-variant-numeric: tabular-nums;
+}
+
+/* What is in it changes its place inside, see turnPart in lib/turnPage.ts. */
+.stage {
+  position: relative;
+  overflow: clip;
+}
+
+.cut {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Whatever can be pressed gives way below the pointer and springs back. A
+   soft patch grows under it first. Both move on their own layer, nothing is
+   laid out or painted again. `press` is for buttons that look otherwise. */
+.icon-button,
+.button,
+.press {
+  position: relative;
+  isolation: isolate;
+  transition: scale var(--time-press) var(--spring-press);
+}
+.icon-button::before,
+.button::before,
+.press::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--layer, var(--hover));
+  opacity: 0;
+  scale: var(--patch, 0.7);
+  transition:
+    opacity var(--smooth) var(--ease),
+    scale var(--time-open) var(--spring-open);
+}
+.icon-button:hover::before,
+.icon-button[aria-expanded='true']::before,
+.button:hover::before,
+.button[aria-expanded='true']::before,
+.press:hover::before,
+.press[aria-expanded='true']::before {
+  opacity: 1;
+  scale: 1;
+}
+.icon-button:active,
+.button:active,
+.press:active {
+  scale: var(--give, 0.96);
+  transition: scale var(--quick) var(--ease);
+}
+
+.icon-button {
+  --give: 0.88;
+  display: inline-grid;
+  place-items: center;
+  width: var(--control);
+  height: var(--control);
+  flex: none;
+  border-radius: var(--radius);
+  color: var(--text-2);
+}
+.icon-button:hover,
+.icon-button[aria-expanded='true'] {
+  color: var(--text-strong);
+}
+
+.button {
+  --patch: 0.94;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  height: var(--control);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-m);
+  border: 1px solid var(--divider);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.button::before {
+  inset: -1px;
+}
+.button.primary {
+  --layer: var(--hover-strong);
+  background: var(--primary);
+  border-color: transparent;
+  color: var(--on-primary);
+  box-shadow: var(--shadow-1);
+}
+.button:disabled,
+.icon-button:disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+/* A filled text field. */
+.field {
+  width: 100%;
+  height: var(--control);
+  padding: 0 var(--space-3);
+  background: var(--field);
+  border: 1px solid var(--field-line);
+  border-radius: var(--radius);
+  transition:
+    background-color var(--smooth) var(--ease),
+    border-color var(--smooth) var(--ease);
+}
+.field:hover {
+  background: var(--field-hover);
+}
+.field:focus {
+  border-color: var(--brand);
+  outline: none;
+}
+.field[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+[dir='rtl'] .flip {
+  transform: scaleX(-1);
+}
+
+::-webkit-scrollbar {
+  width: var(--scrollbar);
+  height: var(--scrollbar);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--thumb);
+  border: 1px solid transparent;
+  background-clip: padding-box;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--thumb-hover);
+}
+
+/* Forms and bars over the page. They come up to the eye and drop back. */
+dialog {
+  margin: 68px auto auto;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-l);
+  background: var(--floating);
+  color: var(--text);
+  box-shadow:
+    0 0 0 1px var(--ring),
+    var(--shadow-5);
+  opacity: 0;
+  translate: 0 -10px;
+  scale: 0.96;
+  transition:
+    opacity var(--smooth) var(--ease),
+    translate var(--smooth) var(--ease),
+    scale var(--smooth) var(--ease),
+    overlay var(--smooth) allow-discrete,
+    display var(--smooth) allow-discrete;
+}
+dialog[open] {
+  opacity: 1;
+  translate: 0 0;
+  scale: 1;
+  transition:
+    opacity var(--smooth) var(--ease),
+    translate var(--time-open) var(--spring-open),
+    scale var(--time-open) var(--spring-open);
+}
+dialog::backdrop {
+  background: var(--scrim);
+  opacity: 0;
+  transition:
+    opacity var(--smooth) var(--ease),
+    overlay var(--smooth) allow-discrete,
+    display var(--smooth) allow-discrete;
+}
+dialog[open]::backdrop {
+  opacity: 1;
+}
+/* While it goes, what is below can be pressed again. */
+dialog:not([open]) {
+  pointer-events: none;
+}
+@starting-style {
+  dialog[open] {
+    opacity: 0;
+    translate: 0 -10px;
+    scale: 0.94;
+  }
+  dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+/* A card being carried, see lib/drag.ts. */
+.ghost {
+  position: fixed !important;
+  z-index: 50;
+  margin: 0 !important;
+  pointer-events: none;
+  background: var(--floating) !important;
+  border-radius: var(--radius);
+  box-shadow:
+    0 0 0 1px var(--ring),
+    var(--shadow-3);
+  scale: 1.03;
+  transition: scale var(--time-press) var(--spring-press);
+}
+@starting-style {
+  .ghost {
+    scale: 1;
+  }
+}
+.carried {
+  opacity: 0.35;
+}
+.drop-line {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 51;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--brand);
+  pointer-events: none;
+  transition:
+    translate var(--time-press) var(--spring-press),
+    opacity var(--smooth) var(--ease);
+}
+@starting-style {
+  .drop-line {
+    opacity: 0;
+  }
+}
+[data-drop] {
+  transition: background-color var(--smooth) var(--ease);
+}
+.drop {
+  background: var(--drop) !important;
+}
+
+/* Small words next to each other, some of them taken: days of a week. */
+.picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.picks button {
+  height: 32px;
+  padding: 0 var(--space-3);
+  overflow: hidden;
+  border-radius: var(--radius-m);
+  background: var(--field);
+  font-size: 13px;
+  color: var(--text-2);
+}
+.picks button::after {
+  content: '';
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--primary);
+  opacity: 0;
+  scale: 0.6;
+  transition:
+    opacity var(--smooth) var(--ease),
+    scale var(--time-press) var(--spring-press);
+}
+.picks :is([aria-pressed='true'], [aria-checked='true']) {
+  --layer: var(--hover-strong);
+  color: var(--on-primary);
+}
+.picks :is([aria-pressed='true'], [aria-checked='true'])::after {
+  opacity: 1;
+  scale: 1;
+}
+
+/* A box to tick that takes effect as a switch does, see Switch.svelte. The knob
+   is cut out of a longer one: that way it can stretch and stay round. */
+[role='switch'] {
+  --on: 0;
+  --grown: 0;
+  appearance: none;
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 24px;
+  margin: 0;
+  border-radius: 12px;
+  background: var(--thumb);
+  touch-action: pan-y;
+}
+[dir='rtl'] [role='switch'] {
+  scale: -1 1;
+}
+[role='switch']:checked {
+  --on: 1;
+}
+[role='switch']:active {
+  --grown: 1;
+}
+[role='switch']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--primary);
+  opacity: var(--on);
+  transition: opacity var(--enter) var(--ease);
+}
+[role='switch']::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 18px;
+  background: var(--knob);
+  transform: translateX(calc(var(--on) * 14px));
+  clip-path: inset(0 calc((1 - var(--on)) * (1 - var(--grown)) * 6px) 0 calc(var(--on) * (1 - var(--grown)) * 6px) round 9px);
+  transition:
+    transform var(--time-slide) var(--spring-slide),
+    clip-path var(--time-slide) var(--spring-slide);
+}
+/* It follows the pointer. */
+[role='switch'].held::before,
+[role='switch'].held::after {
+  transition: none;
+}
+
+/* The thumb of Segments.svelte: how far its sides are from those of the box. */
+@property --left {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --right {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --inset {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+/* Another language or theme goes over the whole window at once, see
+   lib/turnOver.ts. */
+::view-transition-group(*) {
+  animation-duration: var(--time-settle);
+  animation-timing-function: var(--spring-settle);
+}
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: var(--enter);
+  animation-timing-function: var(--ease);
+}
+/* Only the choice that was pressed stays on top of it all, so that its thumb
+   is seen sliding. */
+:root:active-view-transition-type(theme) [data-turns='theme'] {
+  view-transition-name: chosen;
+}
+/* Nothing moves with a theme: it is over as soon as the colors are there. */
+:root:active-view-transition-type(theme):not(:active-view-transition-type(language))::view-transition-group(*) {
+  animation-duration: var(--enter);
+}
+:root:active-view-transition-type(language) [data-turns='language'] {
+  view-transition-name: chosen;
+}
+::view-transition-old(chosen) {
+  display: none;
+}
+::view-transition-new(chosen) {
+  animation: none;
+}
+/* The sides of the window change places. Each is a solid sheet that glides over
+   the page, and its old words are nearly gone when the new ones come. */
+:root:active-view-transition-type(language) {
+  .side {
+    view-transition-name: side;
+  }
+  main {
+    view-transition-name: main;
+  }
+  .details {
+    view-transition-name: details;
+  }
+  &::view-transition-group(side),
+  &::view-transition-group(main),
+  &::view-transition-group(details) {
+    background: var(--bg);
+  }
+  &::view-transition-group(side),
+  &::view-transition-group(details) {
+    z-index: 1;
+    box-shadow: 0 0 0 1px var(--line);
+  }
+  &::view-transition-group(chosen) {
+    z-index: 2;
+  }
+  &::view-transition-old(side),
+  &::view-transition-old(main),
+  &::view-transition-old(details) {
+    animation-duration: var(--smooth);
+  }
+  &::view-transition-new(side),
+  &::view-transition-new(main),
+  &::view-transition-new(details) {
+    animation-delay: calc(var(--quick) / 2);
+    animation-duration: calc(var(--quick) * 2);
+    animation-fill-mode: both;
+  }
+}

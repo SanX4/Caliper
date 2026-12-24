@@ -1,0 +1,16 @@
+This file makes this copy of Caliper portable.
+
+While it sits beside caliper.exe, Caliper keeps your tasks, settings and backups
+in the data folder here, instead of the folder .caliper in your user profile.
+
+Keep the folder somewhere you can write to, such as a USB drive or Documents,
+not Program Files.
+
+To update, quit Caliper and unzip the new version over this folder. The data
+folder stays as it is.
+
+"Start with Windows", notifications and connected AI apps remember where this
+folder is. Set them again after you move it.
+
+Delete this file and the data folder if you want this copy to behave like an
+installed one.

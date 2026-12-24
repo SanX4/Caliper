@@ -1,0 +1,69 @@
+<script lang="ts">
+  // A form over the page. It is there as long as it is needed.
+  import { onMount, type Snippet } from 'svelte';
+  import { t } from '../lib/i18n.svelte';
+  import { leaving } from '../lib/motion';
+
+  let {
+    title,
+    children,
+    onsave,
+    onclose,
+    ready = true,
+    wide = false,
+    save = t('save'),
+  }: { title: string; children: Snippet; onsave: () => void; onclose: () => void; ready?: boolean; wide?: boolean; save?: string } = $props();
+
+  let box: HTMLDialogElement;
+  onMount(() => {
+    box.showModal();
+    box.querySelector<HTMLElement>('input, textarea')?.focus();
+  });
+</script>
+
+<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+<dialog bind:this={box} out:leaving|global class={{ wide }} aria-label={title} {onclose} onclick={(e) => e.target === box && box.close()} onkeydown={(e) => e.stopPropagation()}>
+  <form
+    onsubmit={(e) => {
+      e.preventDefault();
+      if (ready) onsave();
+    }}
+  >
+    <h2>{title}</h2>
+    <div class="content">{@render children()}</div>
+    <div class="buttons">
+      <button type="button" class="button" onclick={() => box.close()}>{t('cancel')}</button>
+      <button type="submit" class="button primary" disabled={!ready}>{save}</button>
+    </div>
+  </form>
+</dialog>
+
+<style>
+  dialog {
+    width: min(420px, calc(100vw - 32px));
+    max-height: calc(100vh - 64px);
+    margin-top: 64px;
+  }
+  .wide {
+    width: min(640px, calc(100vw - 32px));
+  }
+  form {
+    padding: var(--space-5);
+  }
+  h2 {
+    margin-bottom: var(--space-4);
+    font-size: var(--size-4);
+    font-weight: 600;
+    line-height: var(--high-4);
+  }
+  .content {
+    display: grid;
+    gap: var(--space-4);
+  }
+  .buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    margin-top: var(--space-5);
+  }
+</style>

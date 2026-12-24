@@ -1,0 +1,78 @@
+{
+  "en": {
+    "projects": ["Website", "Home"],
+    "tasks": [
+      { "title": "Write the text of the first page", "project": "Website", "tags": ["writing"], "estimate_min": 90, "due": "today", "priority": "high", "notes": "Keep it to three short paragraphs.\nAsk Mina for the photo captions.",
+        "subtasks": [{ "title": "Collect the old copy" }, { "title": "First draft" }, { "title": "Send it to Mina" }] },
+      { "title": "Call the dentist", "due": "today 16:30", "estimate_min": 15, "tags": ["calls"] },
+      { "title": "Choose photos and icons", "project": "Website", "due": "today", "estimate_min": 45 },
+      { "title": "Fix the kitchen tap", "project": "Home", "due": "today", "estimate_min": 60, "tags": ["repairs"] },
+      { "title": "تماس با حسابدار", "due": "today", "estimate_min": 20, "tags": ["calls"] },
+      { "title": "Water the plants", "project": "Home", "due": "today", "repeat": { "cycle": "weekly", "every": 1 } },
+      { "title": "Renew the domain", "project": "Website", "due": "yesterday", "estimate_min": 10 },
+      { "title": "Answer Leila's email", "due": "today", "estimate_min": 25, "done": true },
+      { "title": "Pay the internet bill", "project": "Home", "due": "today", "estimate_min": 10, "done": true },
+      { "title": "Test on a phone", "project": "Website", "due": "tomorrow", "estimate_min": 40 }
+    ],
+    "later": [
+      { "title": "Plan the launch", "project": "Website", "day": 0, "time": "09:00", "estimate_min": 90 },
+      { "title": "Talk with the printer", "project": "Website", "day": 0, "time": "09:30", "estimate_min": 45 },
+      { "title": "Lunch with Leila", "day": 1, "time": "13:00", "estimate_min": 75 },
+      { "title": "Write to the landlord", "project": "Home", "day": 2, "estimate_min": 20, "priority": "high" },
+      { "title": "Swim", "day": 2, "time": "18:00", "estimate_min": 60 },
+      { "title": "Read the contract", "project": "Home", "day": 3, "time": "11:00", "estimate_min": 50 },
+      { "title": "Clean out the shed", "project": "Home", "day": 5, "estimate_min": 180 },
+      { "title": "Hand in the tax papers with every single receipt of the past year sorted by month", "project": "Home", "day": 9, "deadline": 3, "estimate_min": 120 }
+    ],
+    "habits": [
+      { "title": "Drink water", "kind": "count", "goal": 8 },
+      { "title": "Reading", "kind": "time", "goal": 30 },
+      { "title": "Take a walk", "kind": "count", "goal": 1, "weekdays": ["mon", "wed", "fri"] },
+      { "title": "Coffee", "kind": "count", "goal": 3, "direction": "avoid" }
+    ],
+    "notes": ["# Shopping\n- [x] Bread\n- [ ] Coffee beans\n- [ ] Lamp for the hall", "The Wi-Fi at the office only reaches the front desk.", "Ideas for the **first page**:\n\n1. One large photo\n2. A single sentence\n3. No menu", "Mina is away until Thursday."],
+    "boards": { "Work": ["To do", "In progress", "Done"], "Urgent or important": ["Urgent and important", "Important", "Urgent", "Neither"] },
+    "past": ["Sketch the pages", "Paint the hall", "Compare hosting offers"],
+    "doing": "doing",
+    "long": "A task with a very very long title that fits into no row at all and has to be cut properly, with a few words of فارسی inside to show the direction",
+    "typed": "Call Sam @tomorrow 10:00 #calls 30m"
+  },
+  "fa": {
+    "projects": ["سایت", "خانه"],
+    "tasks": [
+      { "title": "نوشتن متن صفحه‌ی اول", "project": "سایت", "tags": ["نوشتن"], "estimate_min": 90, "due": "today", "priority": "high", "notes": "سه پاراگراف کوتاه کافیه.\nزیرنویس عکس‌ها رو از مینا بگیر.",
+        "subtasks": [{ "title": "جمع کردن متن‌های قبلی" }, { "title": "پیش‌نویس اول" }, { "title": "فرستادن برای مینا" }] },
+      { "title": "زنگ به دندان‌پزشک", "due": "today 16:30", "estimate_min": 15, "tags": ["تماس"] },
+      { "title": "انتخاب عکس و آیکون", "project": "سایت", "due": "today", "estimate_min": 45 },
+      { "title": "تعمیر شیر آشپزخانه", "project": "خانه", "due": "today", "estimate_min": 60, "tags": ["تعمیر"] },
+      { "title": "Review the pull request", "project": "سایت", "due": "today", "estimate_min": 20 },
+      { "title": "آب دادن به گلدان‌ها", "project": "خانه", "due": "today", "repeat": { "cycle": "weekly", "every": 1 } },
+      { "title": "تمدید دامنه", "project": "سایت", "due": "yesterday", "estimate_min": 10 },
+      { "title": "جواب ایمیل لیلا", "due": "today", "estimate_min": 25, "done": true },
+      { "title": "پرداخت قبض اینترنت", "project": "خانه", "due": "today", "estimate_min": 10, "done": true },
+      { "title": "تست روی موبایل", "project": "سایت", "due": "tomorrow", "estimate_min": 40 }
+    ],
+    "later": [
+      { "title": "برنامه‌ریزی شروع کار سایت", "project": "سایت", "day": 0, "time": "09:00", "estimate_min": 90 },
+      { "title": "تماس با چاپخونه", "project": "سایت", "day": 0, "time": "09:30", "estimate_min": 45 },
+      { "title": "ناهار با لیلا", "day": 1, "time": "13:00", "estimate_min": 75 },
+      { "title": "نامه به صاحب‌خونه", "project": "خانه", "day": 2, "estimate_min": 20, "priority": "high" },
+      { "title": "استخر", "day": 2, "time": "18:00", "estimate_min": 60 },
+      { "title": "خوندن قرارداد", "project": "خانه", "day": 3, "time": "11:00", "estimate_min": 50 },
+      { "title": "مرتب کردن انباری", "project": "خانه", "day": 5, "estimate_min": 180 },
+      { "title": "تحویل مدارک مالیات با همه‌ی رسیدهای پارسال که ماه به ماه مرتب شده باشن", "project": "خانه", "day": 9, "deadline": 3, "estimate_min": 120 }
+    ],
+    "habits": [
+      { "title": "آب خوردن", "kind": "count", "goal": 8 },
+      { "title": "کتاب خوندن", "kind": "time", "goal": 30 },
+      { "title": "پیاده‌روی", "kind": "count", "goal": 1, "weekdays": ["sat", "mon", "wed"] },
+      { "title": "قهوه", "kind": "count", "goal": 3, "direction": "avoid" }
+    ],
+    "notes": ["# خرید\n- [x] نون\n- [ ] قهوه\n- [ ] لامپ برای راهرو", "وای‌فای دفتر فقط تا میز جلو می‌رسه.", "ایده برای **صفحه‌ی اول**:\n\n1. یه عکس بزرگ\n2. فقط یه جمله\n3. بدون منو", "مینا تا پنجشنبه نیست."],
+    "boards": { "کار": ["برای انجام", "در حال انجام", "انجام‌شده"], "ماتریس آیزنهاور": ["فوری و مهم", "مهم، نه فوری", "فوری، نه مهم", "هیچ‌کدوم"] },
+    "past": ["طراحی صفحه‌ها", "رنگ کردن راهرو", "مقایسه‌ی هاست‌ها"],
+    "doing": "در-جریان",
+    "long": "یک تسک با عنوان خیلی خیلی طولانی که توی هیچ ردیفی جا نمی‌شه و باید درست بریده بشه، همراه با چند کلمه‌ی English وسطش تا جهت متن هم معلوم بشه",
+    "typed": "تماس با علی @فردا ۱۰:۰۰ #تماس"
+  }
+}

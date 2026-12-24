@@ -1,0 +1,203 @@
+/* The only file with colors in it. The values are those of Super Productivity's
+   default theme (MIT, see THIRD-PARTY-LICENSES.txt). */
+:root {
+  color-scheme: light;
+  --bg: #f8f8f7;
+  --raised: #ffffff;
+  --card: #ffffff;
+  --floating: #ffffff;
+  --text: #2c2c2c;
+  --text-strong: #000000;
+  --text-2: rgb(44 44 44 / 0.66);
+  --line: #d0d0d0;
+  --divider: rgb(0 0 0 / 0.12);
+  --ring: rgb(0 0 0 / 0.12);
+
+  --primary: #6495ed;
+  --primary-hover: #5c8deb;
+  --on-primary: #000000;
+  --brand: #5c8deb;
+  /* The same as text. */
+  --brand-text: #2f62c9;
+  --running: #ff4081;
+  --on-running: #000000;
+
+  --current: #ffecf2;
+  --selected: rgb(0 0 0 / 0.1);
+  --hover: rgb(0 0 0 / 0.06);
+  /* The same on top of the main color. */
+  --hover-strong: rgb(255 255 255 / 0.16);
+  --pressed: rgb(0 0 0 / 0.14);
+  --nav-hover: rgb(205 205 205 / 0.35);
+  --nav-here: rgb(92 141 235 / 0.18);
+  --mark: rgb(255 64 129 / 0.22);
+  --drop: rgb(100 149 237 / 0.14);
+
+  --field: rgb(0 0 0 / 0.04);
+  --field-hover: rgb(0 0 0 / 0.07);
+  --field-line: rgb(0 0 0 / 0.08);
+
+  --urgent: #e11826;
+  --danger: #f44336;
+  --warning: #ff9800;
+  --success: #4caf50;
+  /* The same three where they color small text. */
+  --danger-text: #c62828;
+  --warning-text: #a85d00;
+  --success-text: #2e7d32;
+
+  --inbox: #90bba5;
+  --project: #29a1aa;
+  --tag: #a05db1;
+
+  --snack: #424242;
+  --on-snack: #ffffff;
+  --snack-action: #a3c1f6;
+  --snack-hover: rgb(255 255 255 / 0.1);
+  --scrim: rgb(0 0 0 / 0.6);
+  --knob: #ffffff;
+  /* Charts: one hue, its strength is the amount. */
+  --chart: #6495ed;
+  --heat-0: rgb(0 0 0 / 0.06);
+  --heat-1: #cfdef9;
+  --heat-2: #9dbbf3;
+  --heat-3: #6495ed;
+  --heat-4: #2f62c9;
+  --thumb: rgb(136 136 136 / 0.4);
+  --thumb-hover: rgb(85 85 85 / 0.7);
+
+  --shadow-1: 0 2px 8px rgb(0 0 0 / 0.12), 0 1px 3px -2px rgb(0 0 0 / 0.16);
+  --shadow-2: 0 3px 10px rgb(0 0 0 / 0.12), 0 3px 6px -3px rgb(0 0 0 / 0.16);
+  --shadow-3: 0 8px 24px rgb(0 0 0 / 0.14), 0 12px 28px -6px rgb(0 0 0 / 0.12);
+  --shadow-5: 0 20px 48px rgb(0 0 0 / 0.18), 0 32px 64px -10px rgb(0 0 0 / 0.14);
+
+  --font: 'Segoe UI Variable Text', 'Vazirmatn', 'Segoe UI', sans-serif;
+  --size-0: 11px;
+  --size-1: 12px;
+  --size-2: 14px;
+  --size-3: 16px;
+  --size-4: 18px;
+  --size-5: 22px;
+  /* The height of a line of each size. */
+  --high-0: 16px;
+  --high-1: 18px;
+  --high-2: 21px;
+  --high-3: 24px;
+  --high-4: 27px;
+  --high-5: 32px;
+
+  /* Distances. 1 and 2 are inside of things, 3 and 4 between them, the rest
+     between groups of them. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  /* Two edges run through every screen: that of the icons, and that of the
+     texts next to them. */
+  --icon: 20px;
+  --indent: calc(var(--icon) + var(--space-3));
+  /* How far the background of a row reaches out over these edges. */
+  --bleed: 8px;
+  /* Buttons, fields and choices next to each other are equally high. */
+  --control: 36px;
+  /* A page that is a column of rows is at most so wide. */
+  --page: 784px;
+  --scrollbar: 8px;
+  /* The room kept for the scroll bar counts as distance to the side. What is
+     left has room for the bleed. */
+  --page-end: calc(var(--space-4) - var(--scrollbar));
+  /* Room for "1h 30m" at the end of a row. */
+  --lengths: 64px;
+
+  --radius-s: 4px;
+  --radius-m: 6px;
+  --radius: 8px;
+  --radius-l: 12px;
+
+  /* Motion. Colors fade. What is pressed, slid, opened or put down moves as a
+     spring does: see scripts/springs.mjs, which writes these lines. */
+  --quick: 90ms;
+  --smooth: 150ms;
+  --enter: 225ms;
+  --ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-in: cubic-bezier(0, 0, 0.2, 1);
+  --time-press: 460ms;
+  --spring-press: linear(0, 0.051, 0.175, 0.337, 0.51, 0.672, 0.813, 0.926, 1.008, 1.063, 1.094, 1.106, 1.104, 1.093, 1.076, 1.058, 1.04, 1.024, 1.011, 1.001, 0.995, 0.991, 0.989, 0.989, 0.99, 0.991, 0.993, 0.995, 1);
+  --time-slide: 430ms;
+  --spring-slide: linear(0, 0.032, 0.11, 0.215, 0.332, 0.448, 0.559, 0.658, 0.744, 0.817, 0.876, 0.922, 0.958, 0.984, 1.002, 1.014, 1.021, 1.025, 1.025, 1.024, 1.022, 1.02, 1.017, 1.014, 1.011, 1.008, 1.006, 1.005, 1);
+  --time-open: 360ms;
+  --spring-open: linear(0, 0.03, 0.104, 0.201, 0.308, 0.414, 0.514, 0.605, 0.685, 0.753, 0.81, 0.857, 0.895, 0.925, 0.948, 0.965, 0.978, 0.988, 0.995, 0.999, 1.002, 1.004, 1.005, 1.005, 1.005, 1.005, 1.004, 1.004, 1);
+  --time-settle: 510ms;
+  --spring-settle: linear(0, 0.034, 0.112, 0.212, 0.316, 0.418, 0.511, 0.594, 0.666, 0.727, 0.778, 0.821, 0.856, 0.885, 0.908, 0.927, 0.942, 0.954, 0.964, 0.972, 0.978, 0.983, 0.986, 0.989, 0.992, 0.994, 0.995, 0.996, 1);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #131314;
+  --raised: #333333;
+  --card: #242424;
+  --floating: #333333;
+  --text: #e6e6e6;
+  --text-strong: #ffffff;
+  --text-2: rgb(235 235 235 / 0.65);
+  --line: rgb(255 255 255 / 0.1);
+  --divider: rgb(255 255 255 / 0.12);
+  --ring: rgb(255 255 255 / 0.12);
+
+  --primary-hover: #7ba5f0;
+  --brand: #7ba5f0;
+  --brand-text: #7ba5f0;
+
+  --current: #583541;
+  --selected: rgb(255 255 255 / 0.1);
+  --hover: rgb(255 255 255 / 0.06);
+  --pressed: rgb(255 255 255 / 0.14);
+  --nav-hover: rgb(255 255 255 / 0.05);
+  --nav-here: rgb(255 255 255 / 0.075);
+  --mark: rgb(255 64 129 / 0.35);
+  --drop: rgb(100 149 237 / 0.18);
+  --heat-0: rgb(255 255 255 / 0.07);
+  --heat-1: #263a63;
+  --heat-2: #3a5c9f;
+  --heat-3: #5a86db;
+  --heat-4: #a9c5fb;
+
+  --field: rgb(255 255 255 / 0.06);
+  --field-hover: rgb(255 255 255 / 0.1);
+  --field-line: transparent;
+
+  --danger-text: #ff8a80;
+  --warning-text: #ffb74d;
+  --success-text: #81c784;
+
+  --snack: #434343;
+  --thumb: rgb(150 150 150 / 0.3);
+  --thumb-hover: rgb(150 150 150 / 0.7);
+}
+
+:root[data-motion='less'] {
+  --quick: 0ms;
+  --smooth: 0ms;
+  --enter: 0ms;
+  --time-press: 0ms;
+  --time-slide: 0ms;
+  --time-open: 0ms;
+  --time-settle: 0ms;
+}
+
+/* Persian letters look smaller, and reach further down and up. */
+:root[lang='fa'] {
+  --font: 'Vazirmatn', 'Segoe UI Variable Text', 'Segoe UI', sans-serif;
+  --size-0: 11.5px;
+  --size-1: 12.5px;
+  --high-0: 18px;
+  --high-1: 20px;
+  --high-2: 24px;
+  --high-3: 26px;
+  --high-4: 30px;
+  --high-5: 36px;
+  --lengths: 116px;
+}

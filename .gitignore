@@ -1,0 +1,10 @@
+/reference/
+/target/
+node_modules/
+/ui/dist/
+/src-tauri/gen/
+.npmrc
+/.tmp/
+/.cache/
+*.log
+/.claude/

@@ -1,0 +1,138 @@
+# Caliper guide
+
+## Write a task
+
+Press **N**, or the shortcut for all of Windows that you can set in **Settings**. One line can hold
+everything:
+
+| Write | Means | Examples |
+|---|---|---|
+| `@` | When to do it | `@tomorrow` `@fri 3pm` `@in 3 days` `@next week` |
+| `@every` | Repeat it | `@every day 9:15` `@every monday and friday` |
+| `!` | The deadline | `!friday` |
+| `#` | A tag; a new one is made | `#calls` |
+| `+` | A project you have | `+website` |
+| `30m`, `1.5h` | The estimate | `Read the contract 50m` |
+| `p1` to `p3` | Priority, from high to low | `Pay rent p1` |
+
+What Caliper understood is marked in colour while you type. In Persian the same signs work with
+Persian words, digits and Jalali months.
+
+A click on a task opens its details: notes in Markdown, subtasks, links and files, a repeat rule and a
+reminder.
+
+## Plan
+
+- **Today** shows what is due and what is overdue. **Finish the day** moves what is
+  left to other days, asks how the day went and archives what is done.
+- **Upcoming** lists the coming days. **Planner** puts them side by side, with the sum of the
+  estimates: drag tasks between them.
+- **Calendar** shows a day, a week or a month. Drag a block to another hour, pull its lower edge to
+  change the estimate, or click an empty hour to write a task there.
+- **Boards** collect tasks by tag, project and state. Dragging a card into a panel gives it that
+  panel's tags.
+- **Inbox** holds tasks without a project.
+
+## Track time
+
+**T** starts and stops the timer on the selected task. Only one runs at a time. **Focus** adds
+sessions:
+
+- **Pomodoro:** rounds of work with a break after each.
+- **Flowtime:** work as long as it flows, then rest a fifth of that time.
+- **Countdown:** one stretch of a length you choose.
+
+If you were away while the timer ran, Caliper asks what to do with that time. **History** adds up the
+hours by day and project, and its worklog can be corrected and saved as a CSV file.
+
+## Habits
+
+A habit counts, or takes time, towards a goal for the day. It can be for some weekdays only, or one to
+stay under, such as three coffees. The month and the days in a row are shown beside it.
+
+![Habits with the last seven days, some reached and some not](images/habits.png)
+
+## Connect an AI
+
+Open **Connect an AI** and press **Connect** beside your app: Claude Desktop, Claude Code, Cursor or
+Codex. Restart that app. Then just ask:
+
+- “What is overdue?”
+- “Add a task to call Sam tomorrow at 10, 30 minutes, and tag it calls.”
+- “Move everything I did not finish today to Monday.”
+- “How much time did I spend on the website this week?”
+- “Undo that.”
+
+Caliper starts by itself when it is closed. Each change shows a message with **Undo**.
+
+Another app that speaks MCP can be set up by hand, with this command:
+
+```json
+{
+  "mcpServers": {
+    "caliper": {
+      "command": "C:\\path\\to\\caliper-cli.exe",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
+**Set up by hand** on the same page shows it with the right path. What an AI reads goes to its
+provider, so connect only ones you trust with your list.
+
+## Command line
+
+`caliper-cli.exe` is beside `caliper.exe`.
+
+```powershell
+caliper-cli add "Call Sam @tomorrow 10:00 #calls 30m"
+caliper-cli today
+caliper-cli search invoice
+caliper-cli undo
+caliper-cli tools          # everything AI apps can do, with the parameters
+caliper-cli call get_report
+```
+
+`caliper-cli help` lists all commands.
+
+## Shortcuts
+
+| Key | Does |
+|---|---|
+| **N** | New task |
+| **Ctrl+K** | Search and commands |
+| **Ctrl+B** | Show or hide the sidebar |
+| **Space** | Complete the task |
+| **Enter** | Open its details |
+| **T** | Start or stop the timer |
+| **Alt+↑**, **Alt+↓** | Move the task |
+| **Del** | Delete it |
+| **Ctrl+Z** | Undo |
+
+Two more for all of Windows, to show Caliper and to write a task, can be set in **Settings**.
+
+## Backups and import
+
+**Settings > Data and backups** makes a backup, restores one and opens their folder. A backup is made
+by itself on each day you change something.
+
+**Bring in a file** reads a JSON backup of Super Productivity. It comes in as one change that can be
+undone. Not brought in: links to issues, attachments that are commands, sections outside projects,
+some filters of boards, and focus sessions.
+
+## Closing, updating, removing
+
+- Closing the window leaves Caliper next to the clock, for reminders and the timer. Right-click its
+  icon there to quit.
+- To update, run the new setup. The folder used before is filled in, and Caliper is closed for you. A
+  portable copy is updated by quitting it and unzipping the new version over its folder.
+- Remove Caliper in **Windows Settings > Apps > Installed apps**. It asks whether to keep your tasks.
+
+## Setup without questions
+
+```powershell
+.\Caliper-0.3.0-windows-x64-setup.exe /VERYSILENT /DIR="D:\Apps\Caliper"
+& "D:\Apps\Caliper\unins000.exe" /VERYSILENT                # keeps your tasks
+& "D:\Apps\Caliper\unins000.exe" /VERYSILENT /DELETEDATA    # deletes them and all backups
+```

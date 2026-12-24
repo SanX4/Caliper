@@ -1,0 +1,251 @@
+[
+  {
+    "name": "get_overview",
+    "description": "Start here. Current date, running timer, today's tasks, overdue tasks, deadlines, and all projects, sections and tags with their ids.",
+    "annotations": { "readOnlyHint": true },
+    "inputSchema": { "type": "object", "properties": {}, "additionalProperties": false }
+  },
+  {
+    "name": "search_tasks",
+    "description": "Find tasks. All filters are combined. Returns open tasks unless 'status' says otherwise.",
+    "annotations": { "readOnlyHint": true },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": { "type": "string", "description": "Words in the title or notes" },
+        "project": { "type": "string", "description": "Project title or id; 'inbox' for tasks without a project" },
+        "tags": { "type": "array", "items": { "type": "string" }, "description": "Tasks that have all of these tags" },
+        "status": { "enum": ["open", "done", "all"] },
+        "due_from": { "type": "string", "description": "First due day" },
+        "due_to": { "type": "string", "description": "Last due day" },
+        "no_due": { "type": "boolean" },
+        "overdue": { "type": "boolean" },
+        "in_trash": { "type": "boolean" },
+        "archived": { "type": "boolean" },
+        "limit": { "type": "integer", "description": "Default 50" },
+        "offset": { "type": "integer" }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "get_task",
+    "description": "Everything about one task: notes, attachments, repeat rule, time per day.",
+    "annotations": { "readOnlyHint": true },
+    "inputSchema": { "type": "object", "properties": { "id": { "type": "string" } }, "required": ["id"], "additionalProperties": false }
+  },
+  {
+    "name": "add_tasks",
+    "description": "Create one or more tasks. Either all are created or none. Unknown tags are created; an unknown project is an error that lists the existing ones.",
+    "annotations": { "destructiveHint": false },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tasks": { "type": "array", "items": { "$ref": "#/$defs/new_task" }, "minItems": 1 },
+        "request_id": { "$ref": "#/$defs/request_id" }
+      },
+      "required": ["tasks"],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "update_tasks",
+    "description": "Change one or more tasks. Only the given fields change; null clears a field. Set done to true to complete a task. All changes happen or none.",
+    "annotations": { "destructiveHint": false },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tasks": { "type": "array", "items": { "$ref": "#/$defs/task_change" }, "minItems": 1 },
+        "request_id": { "$ref": "#/$defs/request_id" }
+      },
+      "required": ["tasks"],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "delete_tasks",
+    "description": "Move tasks and their subtasks to the trash. restore_tasks or undo brings them back.",
+    "inputSchema": {
+      "type": "object",
+      "properties": { "ids": { "type": "array", "items": { "type": "string" }, "minItems": 1 }, "request_id": { "$ref": "#/$defs/request_id" } },
+      "required": ["ids"],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "restore_tasks",
+    "description": "Bring tasks back from the trash. Find them with search_tasks and in_trash.",
+    "annotations": { "destructiveHint": false },
+    "inputSchema": {
+      "type": "object",
+      "properties": { "ids": { "type": "array", "items": { "type": "string" }, "minItems": 1 }, "request_id": { "$ref": "#/$defs/request_id" } },
+      "required": ["ids"],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "timer",
+    "description": "Time tracking. start (stops any other timer), stop, status, or log to book minutes by hand.",
+    "annotations": { "destructiveHint": false },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "action": { "enum": ["status", "start", "stop", "log"] },
+        "task": { "type": "string", "description": "Task id, for start and log" },
+        "minutes": { "type": "number", "description": "For log. Negative takes time off" },
+        "day": { "type": "string", "description": "For log. Default today" },
+        "request_id": { "$ref": "#/$defs/request_id" }
+      },
+      "required": ["action"],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "focus",
+    "description": "Focus sessions. pomodoro and countdown run for 'minutes' (default 25); flowtime is open-ended. next goes on to the break, or back to work.",
+    "annotations": { "destructiveHint": false },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "action": { "enum": ["status", "start", "pause", "resume", "next", "stop"] },
+        "mode": { "enum": ["pomodoro", "flowtime", "countdown"] },
+        "minutes": { "type": "number" },
+        "task": { "type": "string", "description": "Task id. Its timer runs along with the session" },
+        "request_id": { "$ref": "#/$defs/request_id" }
+      },
+      "required": ["action"],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "manage_projects",
+    "description": "Create, change, archive, delete or restore projects, and with 'kind' also folders (which hold projects) and sections (which divide one project). Without changes it lists them all.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "kind": { "enum": ["project", "folder", "section"], "description": "Default project" },
+        "create": { "type": "array", "items": { "$ref": "#/$defs/project" } },
+        "update": { "type": "array", "items": { "$ref": "#/$defs/project" }, "description": "Each needs 'id'" },
+        "delete": { "type": "array", "items": { "type": "string" }, "description": "Ids or titles. A deleted project hides its tasks until it is restored" },
+        "restore": { "type": "array", "items": { "type": "string" } },
+        "request_id": { "$ref": "#/$defs/request_id" }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "manage_tags",
+    "description": "Create, rename, recolor, delete or restore tags. Without changes it lists them.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "create": { "type": "array", "items": { "$ref": "#/$defs/tag" } },
+        "update": { "type": "array", "items": { "$ref": "#/$defs/tag" }, "description": "Each needs 'id'" },
+        "delete": { "type": "array", "items": { "type": "string" } },
+        "restore": { "type": "array", "items": { "type": "string" } },
+        "request_id": { "$ref": "#/$defs/request_id" }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "manage_notes",
+    "description": "Create, change, delete or restore standalone notes. Without changes it lists them. Notes on a task belong in update_tasks.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "create": { "type": "array", "items": { "$ref": "#/$defs/note" } },
+        "update": { "type": "array", "items": { "$ref": "#/$defs/note" }, "description": "Each needs 'id'" },
+        "delete": { "type": "array", "items": { "type": "string" } },
+        "restore": { "type": "array", "items": { "type": "string" } },
+        "request_id": { "$ref": "#/$defs/request_id" }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "manage_habits",
+    "description": "Habits with a daily goal: create, change, delete, restore, and log what was done on a day. Without changes it lists them with today's value and the streak.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "create": { "type": "array", "items": { "$ref": "#/$defs/habit" } },
+        "update": { "type": "array", "items": { "$ref": "#/$defs/habit" }, "description": "Each needs 'id'" },
+        "delete": { "type": "array", "items": { "type": "string" } },
+        "restore": { "type": "array", "items": { "type": "string" } },
+        "log": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "habit": { "type": "string", "description": "Title or id" },
+              "day": { "type": "string", "description": "Default today" },
+              "value": { "type": "number", "description": "New total of the day: a count, or minutes for time habits" },
+              "add": { "type": "number", "description": "Instead of value: added to the day's total" }
+            },
+            "required": ["habit"],
+            "additionalProperties": false
+          }
+        },
+        "request_id": { "$ref": "#/$defs/request_id" }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "manage_boards",
+    "description": "Kanban boards. Each panel shows the tasks that match its filter. Without changes it lists them.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "create": { "type": "array", "items": { "$ref": "#/$defs/board" } },
+        "update": { "type": "array", "items": { "$ref": "#/$defs/board" }, "description": "Each needs 'id'. 'panels' replaces all panels" },
+        "delete": { "type": "array", "items": { "type": "string" } },
+        "restore": { "type": "array", "items": { "type": "string" } },
+        "request_id": { "$ref": "#/$defs/request_id" }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "get_report",
+    "description": "Time spent, tasks done and focus time between two days, by day, project and task. Default: the last 7 days.",
+    "annotations": { "readOnlyHint": true },
+    "inputSchema": {
+      "type": "object",
+      "properties": { "from": { "type": "string" }, "to": { "type": "string" } },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "open_app",
+    "description": "Show the app window to the user, optionally at a certain place. The app starts by itself for every other tool too, so use this only when the user wants to see something.",
+    "annotations": { "destructiveHint": false },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "view": { "enum": ["today", "inbox", "upcoming", "planner", "calendar", "boards", "habits", "stats", "focus"] },
+        "project": { "type": "string", "description": "Title or id" },
+        "tag": { "type": "string", "description": "Title or id" },
+        "task": { "type": "string", "description": "Id of a task to select" }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "undo",
+    "description": "Take back a change: the last one made by an AI, or the one given by 'change_id' from list_ai_changes. Fields edited again since then are kept and reported.",
+    "annotations": { "destructiveHint": false },
+    "inputSchema": {
+      "type": "object",
+      "properties": { "change_id": { "type": "integer" }, "request_id": { "$ref": "#/$defs/request_id" } },
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "list_ai_changes",
+    "description": "What AIs changed recently, newest first, with the ids that undo takes.",
+    "annotations": { "readOnlyHint": true },
+    "inputSchema": { "type": "object", "properties": { "limit": { "type": "integer", "description": "Default 20" } }, "additionalProperties": false }
+  }
+]

@@ -1,0 +1,847 @@
+{
+ "project": {
+  "ids": [
+   "INBOX_PROJECT",
+   "p-web",
+   "p-garden"
+  ],
+  "entities": {
+   "INBOX_PROJECT": {
+    "id": "INBOX_PROJECT",
+    "title": "Inbox",
+    "isHiddenFromMenu": false,
+    "isArchived": false,
+    "isEnableBacklog": true,
+    "backlogTaskIds": [],
+    "noteIds": [],
+    "taskIds": [
+     "t-second",
+     "t-weekly",
+     "t-water",
+     "t-planned"
+    ],
+    "icon": "list_alt",
+    "advancedCfg": {
+     "worklogExportSettings": {
+      "cols": [
+       "DATE"
+      ],
+      "roundWorkTimeTo": null,
+      "roundStartTimeTo": null,
+      "roundEndTimeTo": null,
+      "separateTasksBy": " | ",
+      "groupBy": "DATE"
+     }
+    },
+    "theme": {
+     "isAutoContrast": true,
+     "isDisableBackgroundTint": false,
+     "primary": "rgb(144, 187, 165)",
+     "huePrimary": "500",
+     "accent": "#ff4081",
+     "hueAccent": "500",
+     "warn": "#e11826",
+     "hueWarn": "500",
+     "backgroundImageDark": "",
+     "backgroundImageLight": null
+    }
+   },
+   "p-web": {
+    "id": "p-web",
+    "title": "Website",
+    "isHiddenFromMenu": false,
+    "isArchived": false,
+    "isEnableBacklog": true,
+    "backlogTaskIds": [],
+    "noteIds": [],
+    "taskIds": [
+     "t-header"
+    ],
+    "icon": "list_alt",
+    "advancedCfg": {
+     "worklogExportSettings": {
+      "cols": [
+       "DATE"
+      ],
+      "roundWorkTimeTo": null,
+      "roundStartTimeTo": null,
+      "roundEndTimeTo": null,
+      "separateTasksBy": " | ",
+      "groupBy": "DATE"
+     }
+    },
+    "theme": {
+     "isAutoContrast": true,
+     "isDisableBackgroundTint": false,
+     "primary": "#29a1aa",
+     "huePrimary": "500",
+     "accent": "#ff4081",
+     "hueAccent": "500",
+     "warn": "#e11826",
+     "hueWarn": "500",
+     "backgroundImageDark": "",
+     "backgroundImageLight": null
+    }
+   },
+   "p-garden": {
+    "id": "p-garden",
+    "title": "Garden",
+    "isHiddenFromMenu": false,
+    "isArchived": false,
+    "isEnableBacklog": true,
+    "backlogTaskIds": [
+     "t-later"
+    ],
+    "noteIds": [],
+    "taskIds": [],
+    "icon": "list_alt",
+    "advancedCfg": {
+     "worklogExportSettings": {
+      "cols": [
+       "DATE"
+      ],
+      "roundWorkTimeTo": null,
+      "roundStartTimeTo": null,
+      "roundEndTimeTo": null,
+      "separateTasksBy": " | ",
+      "groupBy": "DATE"
+     }
+    },
+    "theme": {
+     "isAutoContrast": true,
+     "isDisableBackgroundTint": false,
+     "primary": "#29a1aa",
+     "huePrimary": "500",
+     "accent": "#ff4081",
+     "hueAccent": "500",
+     "warn": "#e11826",
+     "hueWarn": "500",
+     "backgroundImageDark": "",
+     "backgroundImageLight": null
+    }
+   }
+  }
+ },
+ "menuTree": {
+  "projectTree": [
+   {
+    "id": "f-home",
+    "k": "f",
+    "name": "Home",
+    "isExpanded": true,
+    "children": [
+     {
+      "id": "f-out",
+      "k": "f",
+      "name": "Outside",
+      "children": [
+       {
+        "id": "p-garden",
+        "k": "p"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "p-web",
+    "k": "p"
+   }
+  ],
+  "tagTree": []
+ },
+ "tag": {
+  "ids": [
+   "TODAY",
+   "EM_URGENT",
+   "EM_IMPORTANT",
+   "KANBAN_IN_PROGRESS",
+   "tag-ui"
+  ],
+  "entities": {
+   "TODAY": {
+    "id": "TODAY",
+    "title": "Today",
+    "color": null,
+    "created": 1764576000000,
+    "icon": null,
+    "taskIds": [
+     "t-second",
+     "t-header"
+    ],
+    "advancedCfg": {
+     "worklogExportSettings": {
+      "cols": [
+       "DATE"
+      ],
+      "roundWorkTimeTo": null,
+      "roundStartTimeTo": null,
+      "roundEndTimeTo": null,
+      "separateTasksBy": " | ",
+      "groupBy": "DATE"
+     }
+    },
+    "theme": {
+     "isAutoContrast": true,
+     "isDisableBackgroundTint": false,
+     "primary": "#a05db1",
+     "huePrimary": "500",
+     "accent": "#ff4081",
+     "hueAccent": "500",
+     "warn": "#e11826",
+     "hueWarn": "500",
+     "backgroundImageDark": "",
+     "backgroundImageLight": null
+    }
+   },
+   "EM_URGENT": {
+    "id": "EM_URGENT",
+    "title": "urgent",
+    "color": null,
+    "created": 1764576000000,
+    "icon": null,
+    "taskIds": [],
+    "advancedCfg": {
+     "worklogExportSettings": {
+      "cols": [
+       "DATE"
+      ],
+      "roundWorkTimeTo": null,
+      "roundStartTimeTo": null,
+      "roundEndTimeTo": null,
+      "separateTasksBy": " | ",
+      "groupBy": "DATE"
+     }
+    },
+    "theme": {
+     "isAutoContrast": true,
+     "isDisableBackgroundTint": false,
+     "primary": "#a05db1",
+     "huePrimary": "500",
+     "accent": "#ff4081",
+     "hueAccent": "500",
+     "warn": "#e11826",
+     "hueWarn": "500",
+     "backgroundImageDark": "",
+     "backgroundImageLight": null
+    }
+   },
+   "EM_IMPORTANT": {
+    "id": "EM_IMPORTANT",
+    "title": "important",
+    "color": null,
+    "created": 1764576000000,
+    "icon": null,
+    "taskIds": [],
+    "advancedCfg": {
+     "worklogExportSettings": {
+      "cols": [
+       "DATE"
+      ],
+      "roundWorkTimeTo": null,
+      "roundStartTimeTo": null,
+      "roundEndTimeTo": null,
+      "separateTasksBy": " | ",
+      "groupBy": "DATE"
+     }
+    },
+    "theme": {
+     "isAutoContrast": true,
+     "isDisableBackgroundTint": false,
+     "primary": "#a05db1",
+     "huePrimary": "500",
+     "accent": "#ff4081",
+     "hueAccent": "500",
+     "warn": "#e11826",
+     "hueWarn": "500",
+     "backgroundImageDark": "",
+     "backgroundImageLight": null
+    }
+   },
+   "KANBAN_IN_PROGRESS": {
+    "id": "KANBAN_IN_PROGRESS",
+    "title": "in-progress",
+    "color": null,
+    "created": 1764576000000,
+    "icon": null,
+    "taskIds": [],
+    "advancedCfg": {
+     "worklogExportSettings": {
+      "cols": [
+       "DATE"
+      ],
+      "roundWorkTimeTo": null,
+      "roundStartTimeTo": null,
+      "roundEndTimeTo": null,
+      "separateTasksBy": " | ",
+      "groupBy": "DATE"
+     }
+    },
+    "theme": {
+     "isAutoContrast": true,
+     "isDisableBackgroundTint": false,
+     "primary": "#a05db1",
+     "huePrimary": "500",
+     "accent": "#ff4081",
+     "hueAccent": "500",
+     "warn": "#e11826",
+     "hueWarn": "500",
+     "backgroundImageDark": "",
+     "backgroundImageLight": null
+    }
+   },
+   "tag-ui": {
+    "id": "tag-ui",
+    "title": "ui",
+    "color": "#abc",
+    "created": 1764576000000,
+    "icon": null,
+    "taskIds": [],
+    "advancedCfg": {
+     "worklogExportSettings": {
+      "cols": [
+       "DATE"
+      ],
+      "roundWorkTimeTo": null,
+      "roundStartTimeTo": null,
+      "roundEndTimeTo": null,
+      "separateTasksBy": " | ",
+      "groupBy": "DATE"
+     }
+    },
+    "theme": {
+     "isAutoContrast": true,
+     "isDisableBackgroundTint": false,
+     "primary": "#a05db1",
+     "huePrimary": "500",
+     "accent": "#ff4081",
+     "hueAccent": "500",
+     "warn": "#e11826",
+     "hueWarn": "500",
+     "backgroundImageDark": "",
+     "backgroundImageLight": null
+    }
+   }
+  }
+ },
+ "task": {
+  "ids": [
+   "t-header",
+   "s-code",
+   "s-sketch",
+   "t-second",
+   "t-later",
+   "t-planned",
+   "t-weekly",
+   "t-water"
+  ],
+  "entities": {
+   "t-header": {
+    "id": "t-header",
+    "title": "New header",
+    "projectId": "p-web",
+    "subTaskIds": [
+     "s-sketch",
+     "s-code"
+    ],
+    "timeSpentOnDay": {
+     "2026-03-02": 3600000
+    },
+    "timeSpent": 3600000,
+    "timeEstimate": 0,
+    "isDone": false,
+    "tagIds": [
+     "tag-ui"
+    ],
+    "created": 1771574400000,
+    "attachments": [
+     {
+      "id": "a1",
+      "type": "LINK",
+      "title": "Docs",
+      "path": "https://example.com/a",
+      "icon": "bookmark"
+     },
+     {
+      "id": "a2",
+      "type": "COMMAND",
+      "title": "Run",
+      "path": "notepad.exe"
+     }
+    ],
+    "dueWithTime": 1772634600000,
+    "remindAt": 1772633700000,
+    "deadlineDay": "2026-03-10",
+    "priority": "high",
+    "notes": "**bold**"
+   },
+   "s-code": {
+    "id": "s-code",
+    "title": "Code",
+    "projectId": "p-web",
+    "subTaskIds": [],
+    "timeSpentOnDay": {},
+    "timeSpent": 0,
+    "timeEstimate": 1800000,
+    "isDone": true,
+    "tagIds": [],
+    "created": 1771574400000,
+    "attachments": [],
+    "parentId": "t-header",
+    "doneOn": 1772467200000
+   },
+   "s-sketch": {
+    "id": "s-sketch",
+    "title": "Sketch",
+    "projectId": "p-web",
+    "subTaskIds": [],
+    "timeSpentOnDay": {
+     "2026-03-02": 2400000
+    },
+    "timeSpent": 2400000,
+    "timeEstimate": 0,
+    "isDone": false,
+    "tagIds": [],
+    "created": 1771574400000,
+    "attachments": [],
+    "parentId": "t-header"
+   },
+   "t-second": {
+    "id": "t-second",
+    "title": "Second in today",
+    "projectId": "INBOX_PROJECT",
+    "subTaskIds": [],
+    "timeSpentOnDay": {},
+    "timeSpent": 0,
+    "timeEstimate": 0,
+    "isDone": false,
+    "tagIds": [
+     "KANBAN_IN_PROGRESS"
+    ],
+    "created": 1771574400000,
+    "attachments": [],
+    "dueDay": "2026-03-04"
+   },
+   "t-later": {
+    "id": "t-later",
+    "title": "Later",
+    "projectId": "p-garden",
+    "subTaskIds": [],
+    "timeSpentOnDay": {},
+    "timeSpent": 0,
+    "timeEstimate": 0,
+    "isDone": false,
+    "tagIds": [],
+    "created": 1771574400000,
+    "attachments": [],
+    "issueId": "12",
+    "issueType": "GITHUB"
+   },
+   "t-planned": {
+    "id": "t-planned",
+    "title": "Planned",
+    "projectId": "INBOX_PROJECT",
+    "subTaskIds": [],
+    "timeSpentOnDay": {},
+    "timeSpent": 0,
+    "timeEstimate": 0,
+    "isDone": false,
+    "tagIds": [],
+    "created": 1771574400000,
+    "attachments": []
+   },
+   "t-weekly": {
+    "id": "t-weekly",
+    "title": "Tidy up",
+    "projectId": "INBOX_PROJECT",
+    "subTaskIds": [],
+    "timeSpentOnDay": {},
+    "timeSpent": 0,
+    "timeEstimate": 0,
+    "isDone": false,
+    "tagIds": [],
+    "created": 1771574400000,
+    "attachments": [],
+    "dueDay": "2026-03-05",
+    "repeatCfgId": "r-weekly"
+   },
+   "t-water": {
+    "id": "t-water",
+    "title": "Water plants",
+    "projectId": "INBOX_PROJECT",
+    "subTaskIds": [],
+    "timeSpentOnDay": {},
+    "timeSpent": 0,
+    "timeEstimate": 0,
+    "isDone": false,
+    "tagIds": [],
+    "created": 1771574400000,
+    "attachments": [],
+    "dueDay": "2026-03-04",
+    "repeatCfgId": "r-daily"
+   }
+  },
+  "selectedTaskId": null,
+  "currentTaskId": null,
+  "lastCurrentTaskId": null,
+  "isDataLoaded": true
+ },
+ "planner": {
+  "days": {
+   "2026-03-09": [
+    "t-planned"
+   ]
+  }
+ },
+ "taskRepeatCfg": {
+  "ids": [
+   "r-weekly",
+   "r-daily"
+  ],
+  "entities": {
+   "r-weekly": {
+    "id": "r-weekly",
+    "title": "Tidy up",
+    "projectId": null,
+    "lastTaskCreationDay": "2026-03-05",
+    "repeatEvery": 1,
+    "isPaused": false,
+    "quickSetting": "CUSTOM",
+    "repeatCycle": "WEEKLY",
+    "startDate": "2026-02-23",
+    "tagIds": [],
+    "order": 0,
+    "notes": null,
+    "shouldInheritSubtasks": false,
+    "repeatFromCompletionDate": false,
+    "waitForCompletion": false,
+    "skipOverdue": false,
+    "monday": true,
+    "tuesday": false,
+    "wednesday": false,
+    "thursday": true,
+    "friday": false,
+    "saturday": false,
+    "sunday": false,
+    "deletedInstanceDates": [
+     "2026-03-09"
+    ]
+   },
+   "r-daily": {
+    "id": "r-daily",
+    "title": "Water plants",
+    "projectId": null,
+    "lastTaskCreationDay": "2026-03-04",
+    "repeatEvery": 1,
+    "isPaused": false,
+    "quickSetting": "CUSTOM",
+    "repeatCycle": "DAILY",
+    "startDate": "2026-02-23",
+    "tagIds": [],
+    "order": 0,
+    "notes": null,
+    "shouldInheritSubtasks": true,
+    "repeatFromCompletionDate": false,
+    "waitForCompletion": false,
+    "skipOverdue": true,
+    "monday": false,
+    "tuesday": false,
+    "wednesday": false,
+    "thursday": false,
+    "friday": false,
+    "saturday": false,
+    "sunday": false,
+    "startTime": "08:00",
+    "remindAt": "AtStart",
+    "subTaskTemplates": [
+     {
+      "title": "Balcony"
+     }
+    ]
+   }
+  }
+ },
+ "section": {
+  "ids": [
+   "sec-design",
+   "sec-tag"
+  ],
+  "entities": {
+   "sec-design": {
+    "id": "sec-design",
+    "contextId": "p-web",
+    "contextType": "PROJECT",
+    "title": "Design",
+    "taskIds": [
+     "t-header"
+    ]
+   },
+   "sec-tag": {
+    "id": "sec-tag",
+    "contextId": "tag-ui",
+    "contextType": "TAG",
+    "title": "Soon",
+    "taskIds": []
+   }
+  }
+ },
+ "note": {
+  "ids": [
+   "n-1"
+  ],
+  "entities": {
+   "n-1": {
+    "id": "n-1",
+    "projectId": "p-garden",
+    "content": "# Seeds\n- basil",
+    "isPinnedToToday": true,
+    "created": 1767607200000,
+    "modified": 1767693600000
+   }
+  },
+  "todayOrder": [
+   "n-1"
+  ]
+ },
+ "simpleCounter": {
+  "ids": [
+   "STANDING_DESK_ID",
+   "c-water",
+   "COFFEE_COUNTER"
+  ],
+  "entities": {
+   "STANDING_DESK_ID": {
+    "id": "STANDING_DESK_ID",
+    "title": "Standing Desk Timer",
+    "isEnabled": true,
+    "icon": "airline_seat_recline_extra",
+    "type": "StopWatch",
+    "isTrackStreaks": true,
+    "streakMinValue": 1800000,
+    "streakWeekDays": {
+     "0": false,
+     "1": true,
+     "2": true,
+     "3": true,
+     "4": true,
+     "5": true,
+     "6": false
+    },
+    "countOnDay": {
+     "2026-03-03": 1500000
+    },
+    "isOn": false
+   },
+   "c-water": {
+    "id": "c-water",
+    "title": "Glasses of water",
+    "isEnabled": true,
+    "icon": "water",
+    "type": "ClickCounter",
+    "isTrackStreaks": true,
+    "streakMinValue": 8,
+    "streakWeekDays": {
+     "0": true,
+     "1": true,
+     "2": true,
+     "3": true,
+     "4": true,
+     "5": true,
+     "6": true
+    },
+    "countOnDay": {
+     "2026-03-03": 8,
+     "2026-03-04": 2
+    },
+    "isOn": false
+   },
+   "COFFEE_COUNTER": {
+    "id": "COFFEE_COUNTER",
+    "title": "Coffee Counter",
+    "isEnabled": false,
+    "icon": "free_breakfast",
+    "type": "ClickCounter",
+    "isTrackStreaks": true,
+    "streakMinValue": 2,
+    "countOnDay": {},
+    "isOn": false
+   }
+  }
+ },
+ "boards": {
+  "boardCfgs": [
+   {
+    "id": "EISENHOWER_MATRIX",
+    "title": "F.BOARDS.DEFAULT.EISENHAUER_MATRIX",
+    "cols": 2,
+    "panels": [
+     {
+      "id": "URGENT_AND_IMPORTANT",
+      "title": "F.BOARDS.DEFAULT.URGENT_IMPORTANT",
+      "taskIds": [],
+      "includedTagIds": [
+       "EM_IMPORTANT",
+       "EM_URGENT"
+      ],
+      "excludedTagIds": [],
+      "taskDoneState": 1,
+      "scheduledState": 1,
+      "backlogState": 1,
+      "isParentTasksOnly": false,
+      "projectIds": [
+       ""
+      ]
+     }
+    ]
+   },
+   {
+    "id": "KANBAN_DEFAULT",
+    "title": "F.BOARDS.DEFAULT.KANBAN",
+    "cols": 3,
+    "panels": [
+     {
+      "id": "TODO",
+      "title": "F.BOARDS.DEFAULT.TO_DO",
+      "taskIds": [],
+      "includedTagIds": [],
+      "excludedTagIds": [
+       "KANBAN_IN_PROGRESS"
+      ],
+      "taskDoneState": 3,
+      "scheduledState": 1,
+      "backlogState": 1,
+      "isParentTasksOnly": false,
+      "projectIds": [
+       ""
+      ]
+     },
+     {
+      "id": "IN_PROGRESS",
+      "title": "F.BOARDS.DEFAULT.IN_PROGRESS",
+      "taskIds": [],
+      "includedTagIds": [
+       "KANBAN_IN_PROGRESS"
+      ],
+      "excludedTagIds": [],
+      "taskDoneState": 3,
+      "scheduledState": 1,
+      "backlogState": 1,
+      "isParentTasksOnly": false,
+      "projectIds": [
+       ""
+      ]
+     },
+     {
+      "id": "DONE",
+      "title": "F.BOARDS.DEFAULT.DONE",
+      "taskIds": [],
+      "includedTagIds": [],
+      "excludedTagIds": [],
+      "taskDoneState": 2,
+      "scheduledState": 1,
+      "backlogState": 1,
+      "isParentTasksOnly": false,
+      "projectIds": [
+       ""
+      ]
+     }
+    ]
+   },
+   {
+    "id": "b-own",
+    "title": "Site",
+    "cols": 1,
+    "panels": [
+     {
+      "id": "x",
+      "title": "Due soon",
+      "taskIds": [],
+      "includedTagIds": [],
+      "excludedTagIds": [],
+      "taskDoneState": 1,
+      "scheduledState": 1,
+      "backlogState": 1,
+      "isParentTasksOnly": false,
+      "projectIds": [
+       "p-web"
+      ],
+      "dueState": "thisWeek"
+     }
+    ]
+   }
+  ]
+ },
+ "metric": {
+  "ids": [
+   "2026-03-03"
+  ],
+  "entities": {
+   "2026-03-03": {
+    "id": "2026-03-03",
+    "focusSessions": [
+     1500000
+    ],
+    "remindTomorrow": false,
+    "reflections": [
+     {
+      "text": "Good day",
+      "created": 1772560800000
+     }
+    ]
+   }
+  }
+ },
+ "archiveYoung": {
+  "task": {
+   "ids": [
+    "t-old"
+   ],
+   "entities": {
+    "t-old": {
+     "id": "t-old",
+     "title": "Long done",
+     "projectId": "INBOX_PROJECT",
+     "subTaskIds": [],
+     "timeSpentOnDay": {
+      "2026-01-10": 900000
+     },
+     "timeSpent": 900000,
+     "timeEstimate": 0,
+     "isDone": true,
+     "tagIds": [],
+     "created": 1771574400000,
+     "attachments": [],
+     "doneOn": 1768046400000
+    }
+   }
+  },
+  "timeTracking": {
+   "project": {},
+   "tag": {}
+  },
+  "lastTimeTrackingFlush": 0
+ },
+ "archiveOld": {
+  "task": {
+   "ids": [],
+   "entities": {}
+  },
+  "timeTracking": {
+   "project": {},
+   "tag": {}
+  },
+  "lastTimeTrackingFlush": 0
+ },
+ "timeTracking": {
+  "project": {},
+  "tag": {}
+ },
+ "globalConfig": {
+  "localization": {
+   "lng": "en"
+  }
+ },
+ "reminders": [],
+ "pluginUserData": [],
+ "pluginMetadata": []
+}
