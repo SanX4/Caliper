@@ -2,11 +2,11 @@
 
 use crate::registry;
 use crate::service::Service;
-use crate::words::{digits, word};
 use caliper_core::settings::Language;
 use caliper_core::Notice;
 use caliper_protocol::product::{ID, NAME};
 use caliper_protocol::Actor;
+use caliper_shell::notes::{self, Away, Note, Request};
 use serde_json::{json, Value};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, OnceLock, PoisonError, Weak};
@@ -17,7 +17,6 @@ use windows::UI::Notifications::{
     ToastActivatedEventArgs, ToastNotification, ToastNotificationManager,
 };
 
-const SNOOZE_MIN: u32 = 10;
 /// Clicks only arrive while the notification object lives.
 const KEPT: usize = 20;
 
@@ -25,74 +24,6 @@ pub struct Notifier {
     data_dir: PathBuf,
     shown: Mutex<Vec<ToastNotification>>,
     registered: OnceLock<()>,
-}
-
-/// Title, text, buttons (text and action), and what a click on the rest does.
-struct Toast {
-    tag: String,
-    title: String,
-    text: String,
-    buttons: Vec<(String, String)>,
-    click: String,
-}
-
-/// Somebody is back, and the timer ran on without them.
-pub struct Away {
-    pub task: String,
-    pub title: String,
-    pub minutes: i64,
-}
-
-fn describe_away(away: &Away, language: Language) -> Toast {
-    let say = |key| word(language, key).replace("{n}", &digits(language, &away.minutes.to_string()));
-    Toast {
-        tag: "away".into(),
-        title: say("notify.away"),
-        text: say("notify.away.body").replace("{title}", &away.title),
-        buttons: vec![
-            (say("notify.away.off"), format!("away:{}:{}", away.task, away.minutes)),
-            (say("notify.away.keep"), "keep:".into()),
-        ],
-        click: format!("task:{}", away.task),
-    }
-}
-
-fn describe(notice: &Notice, language: Language) -> Toast {
-    let say = |key| word(language, key);
-    match notice {
-        Notice::Task { id, title, due } => Toast {
-            tag: id.clone(),
-            title: title.clone(),
-            text: say("notify.due").replace("{time}", &digits(language, due.split('T').nth(1).unwrap_or(""))),
-            buttons: vec![
-                (say("task.start"), format!("start:{id}")),
-                (say("notify.snooze").replace("{n}", &digits(language, &SNOOZE_MIN.to_string())), format!("snooze:{id}")),
-                (say("task.complete"), format!("done:{id}")),
-            ],
-            click: format!("task:{id}"),
-        },
-        Notice::WorkOver => Toast {
-            tag: "focus".into(),
-            title: say("focus.workOver"),
-            text: say("focus.workOver.body"),
-            buttons: vec![(say("focus.startBreak"), "next:".into()), (say("focus.end"), "stop:".into())],
-            click: "focus:".into(),
-        },
-        Notice::TakeBreak(minutes) => Toast {
-            tag: "break".into(),
-            title: say("focus.workOver"),
-            text: say("notify.break").replace("{n}", &digits(language, &minutes.to_string())),
-            buttons: vec![(say("task.stop"), "pause:".into()), (say("notify.break.later"), "keep:".into())],
-            click: "keep:".into(),
-        },
-        Notice::BreakOver => Toast {
-            tag: "focus".into(),
-            title: say("focus.breakOver"),
-            text: say("focus.breakOver.body"),
-            buttons: vec![(say("focus.startWork"), "next:".into()), (say("focus.end"), "stop:".into())],
-            click: "focus:".into(),
-        },
-    }
 }
 
 fn escape(text: &str) -> String {
@@ -111,7 +42,7 @@ fn escape(text: &str) -> String {
     out
 }
 
-fn xml(t: &Toast, language: Language) -> String {
+fn xml(t: &Note, language: Language) -> String {
     let lang = if language == Language::Fa { "fa-IR" } else { "en-US" };
     let actions: String = t
         .buttons
@@ -128,24 +59,15 @@ fn xml(t: &Toast, language: Language) -> String {
 
 /// What a click asks for, as a request to the service.
 fn act(service: &Service, arguments: &str) {
-    let (verb, id) = arguments.split_once(':').unwrap_or((arguments, ""));
     let call = |method: &str, params: Value| {
         let _ = service.handle(method, params, &Actor::user(), None);
     };
-    match verb {
-        "task" => call("open_app", json!({ "task": id })),
-        "start" => call("timer", json!({ "action": "start", "task": id })),
-        "done" => call("update_tasks", json!({ "tasks": [{ "id": id, "done": true }] })),
-        "snooze" => call("snooze", json!({ "task": id, "minutes": SNOOZE_MIN })),
-        "next" | "stop" => call("focus", json!({ "action": verb })),
-        "pause" => call("timer", json!({ "action": "stop" })),
-        "away" => {
-            if let Some((task, minutes)) = id.split_once(':') {
-                call("was_away", json!({ "task": task, "minutes": minutes.parse().unwrap_or(0) }));
-            }
-        }
-        "focus" => service.go(json!({ "view": "focus" })),
-        _ => {}
+    match notes::request(arguments) {
+        Request::Call(method, params) => call(method, params),
+        // The task may be gone by now.
+        Request::Go(target) if target["task"].is_string() => call("open_app", target),
+        Request::Go(target) => service.go(target),
+        Request::Nothing => {}
     }
 }
 
@@ -166,14 +88,14 @@ impl Notifier {
     }
 
     pub fn show(&self, service: &Arc<Service>, notice: &Notice, language: Language) {
-        self.put(service, describe(notice, language), language);
+        self.put(service, notes::describe(notice, language), language);
     }
 
     pub fn show_away(&self, service: &Arc<Service>, away: &Away, language: Language) {
-        self.put(service, describe_away(away, language), language);
+        self.put(service, notes::describe_away(away, language), language);
     }
 
-    fn put(&self, service: &Arc<Service>, toast: Toast, language: Language) {
+    fn put(&self, service: &Arc<Service>, toast: Note, language: Language) {
         if crate::window::testing() {
             return self.write_down(&toast);
         }
@@ -184,7 +106,7 @@ impl Notifier {
     }
 
     /// The test scripts read this instead of popping up in somebody's work.
-    fn write_down(&self, t: &Toast) {
+    fn write_down(&self, t: &Note) {
         use std::io::Write;
         let file = std::fs::File::options().create(true).append(true).open(self.data_dir.join("notified.jsonl"));
         if let Ok(mut file) = file {
@@ -192,7 +114,7 @@ impl Notifier {
         }
     }
 
-    fn send(&self, t: &Toast, language: Language, service: Weak<Service>) -> windows::core::Result<()> {
+    fn send(&self, t: &Note, language: Language, service: Weak<Service>) -> windows::core::Result<()> {
         let doc = XmlDocument::new()?;
         doc.LoadXml(&HSTRING::from(xml(t, language)))?;
         let toast = ToastNotification::CreateToastNotification(&doc)?;
@@ -242,7 +164,7 @@ mod tests {
             due: "2026-03-04T10:05".into(),
         };
         for language in [Language::En, Language::Fa] {
-            let text = xml(&describe(&notice, language), language);
+            let text = xml(&notes::describe(&notice, language), language);
             XmlDocument::new().unwrap().LoadXml(&HSTRING::from(&text)).unwrap_or_else(|e| panic!("{e}: {text}"));
             assert!(text.contains("Buy &lt;b&gt;&quot;milk&quot;&lt;/b&gt; &amp; eggs"));
             assert!(!text.contains("{time}") && !text.contains("{n}"));

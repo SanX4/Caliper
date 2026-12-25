@@ -46,6 +46,9 @@ pub struct Settings {
     pub idle_min: u32,
     /// Reminds of a break after this much work without one.
     pub break_after_min: u32,
+    /// Asks whether the timer is still right after this long, where nothing
+    /// tells whether somebody is there. 0: never.
+    pub still_busy_min: u32,
     /// Lengths in minutes.
     pub focus_min: u32,
     pub break_min: u32,
@@ -71,6 +74,7 @@ impl Default for Settings {
             remind_at_start: true,
             idle_min: 5,
             break_after_min: 60,
+            still_busy_min: 120,
             focus_min: 25,
             break_min: 5,
             long_break_min: 15,
@@ -108,7 +112,7 @@ pub fn set(cx: &Cx, changes: Map<String, Value>) -> Result<Value> {
     };
     let lengths = [new.focus_min, new.break_min, new.long_break_min];
     if new.week_start > 6 || new.day_start_hour > 23 || lengths.iter().any(|m| !(1..=240).contains(m))
-        || new.idle_min.max(new.break_after_min) > 600
+        || new.idle_min.max(new.break_after_min).max(new.still_busy_min) > 600
     {
         return invalid("Setting out of range.");
     }

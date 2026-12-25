@@ -13,5 +13,10 @@ crate-type = ["cdylib"]
 [dependencies]
 caliper-core.workspace = true
 caliper-protocol.workspace = true
+caliper-shell.workspace = true
+serde.workspace = true
 serde_json.workspace = true
 jni = { version = "0.21.1", default-features = false }
+
+[dev-dependencies]
+chrono = { version = "0.4", default-features = false }

@@ -1,12 +1,12 @@
-//! The same translation files the window uses.
+//! The same translation files the screens use.
 
 use caliper_core::settings::Language;
 use caliper_protocol::product::NAME;
 
 pub fn word(language: Language, key: &str) -> String {
     let file = match language {
-        Language::Fa => include_str!("../../ui/src/i18n/fa.json"),
-        Language::En => include_str!("../../ui/src/i18n/en.json"),
+        Language::Fa => include_str!("../../../ui/src/i18n/fa.json"),
+        Language::En => include_str!("../../../ui/src/i18n/en.json"),
     };
     let words: serde_json::Value = serde_json::from_str(file).unwrap_or_default();
     words[key].as_str().unwrap_or(key).replace("{app}", NAME)

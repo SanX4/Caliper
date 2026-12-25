@@ -40,3 +40,10 @@ Whoever passes on a changed Caliper passes on its source too.
 ## 10. The default drawing engine of WebView2 is switched off
 Without Graphite, and with the network service inside the browser's process, the window takes about
 30 MB less. Scrolling is as fast.
+
+## 11. The Android app is the same core and the same screens in a thin shell
+Two sets of rules or screens would drift apart. The shell holds only what needs Android.
+
+## 12. On a phone nothing stays running
+No service and no regular waking: one exact alarm for whatever comes next, and Android's own clock
+for running time. That is what keeps the battery out of it.

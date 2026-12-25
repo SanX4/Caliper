@@ -106,6 +106,30 @@ abstract class BuildScreens @Inject constructor(private val exec: ExecOperations
     }
 }
 
+/** Words that Android itself shows, such as the names of the tiles. It follows
+    the language of the phone, and the rest that of the app. */
+abstract class BuildWords : DefaultTask() {
+    @get:InputDirectory abstract val source: DirectoryProperty
+    @get:Input abstract val called: Property<String>
+    @get:OutputDirectory abstract val res: DirectoryProperty
+
+    @TaskAction
+    fun build() {
+        val keys = listOf("today", "add.label", "task.start", "widget.about")
+        for ((language, folder) in listOf("en" to "values", "fa" to "values-fa")) {
+            val all = JsonSlurper().parse(source.get().asFile.resolve("$language.json")) as Map<*, *>
+            val lines = keys.map { key ->
+                val text = (all[key] as String).replace("{app}", called.get())
+                val safe = text.replace("&", "&amp;").replace("<", "&lt;").replace("'", "\\'").replace("\"", "\\\"")
+                "    <string name=\"${key.replace('.', '_')}\">$safe</string>"
+            }
+            val out = res.get().asFile.resolve("$folder/words.xml")
+            out.parentFile.mkdirs()
+            out.writeText("<resources>\n${lines.joinToString("\n")}\n</resources>\n")
+        }
+    }
+}
+
 androidComponents {
     val system = if (System.getProperty("os.name").startsWith("Windows")) "windows" else "linux"
     val core = tasks.register<BuildCore>("buildCore") {
@@ -119,7 +143,12 @@ androidComponents {
         source.set(root.resolve("ui"))
         outputs.upToDateWhen { false }
     }
+    val words = tasks.register<BuildWords>("buildWords") {
+        source.set(root.resolve("ui/src/i18n"))
+        called.set(product["productName"] as String)
+    }
     onVariants {
+        it.sources.res?.addGeneratedSourceDirectory(words, BuildWords::res)
         it.sources.jniLibs?.addGeneratedSourceDirectory(core, BuildCore::libraries)
         it.sources.assets?.addGeneratedSourceDirectory(screens, BuildScreens::assets)
     }

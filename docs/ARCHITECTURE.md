@@ -25,8 +25,11 @@ with backups.
 | `crates/core` | The data and all rules. Knows nothing about windows, pipes or Tauri |
 | `crates/protocol` | The contract between the programs, the named pipe, and the product's names |
 | `crates/cli` | `caliper-cli.exe`: the command line and the MCP server |
+| `crates/shell` | What both apps say outside their screens: notifications, the task at hand, files |
+| `crates/mobile` | The core as the Android app calls it, and what Android is to show and when |
 | `src-tauri` | `caliper.exe`: window, tray, notifications, shortcuts, the small window, connecting AI apps |
 | `ui` | The interface, in Svelte 5. Translations are in `ui/src/i18n` |
+| `android` | The Android app in Kotlin: the web view, alarms, notifications, the widget, tiles, files |
 | `installer` | The setup program and `package.ps1`, which makes a release |
 | `scripts` | Building, checks that drive the real app, measurements |
 | `brand` | The logo kit |
@@ -52,6 +55,27 @@ Closing the window hides it and keeps its web view for 60 seconds, so that openi
 instant. Then the web view is destroyed, and one process stays in the tray. The small always-on-top
 window with the task at hand is drawn with Windows' own functions, because a second web view would
 take a hundred megabytes.
+
+## On Android
+
+The same screens run in the system's web view and reach the core through `crates/mobile` instead of
+Tauri. The app has no server, no service and no permission for the network.
+
+- After every change, and whenever Android wakes the app, the core is asked for a `look`
+  (`crates/mobile/src/look.rs`): what to notify of, what the running timer and the widget show, and
+  when the next thing is due. `Outside.kt` hands that to Android and sets one exact alarm. In
+  between nothing runs. A test for each promise is in `look.rs`.
+- The timer and focus sessions are moments in the database. The clock in the notification and on the
+  widget is Android's own.
+- `Store::open_unattended` is for an app that is not there all the time. A timer goes on while the
+  process is gone, even over a restart of the phone, and is booked when somebody asks. On Windows a
+  gap of more than 150 seconds still counts as sleep.
+- Nobody can tell whether a person still works, so after two hours a notification asks. "Take that
+  time off" takes all since the timer was last known to be right.
+- 30 seconds after the app is left, its process ends: the web view gives its memory back in no other
+  way. Buttons outside the app start it again without the web view.
+- The language of the app decides what is said. Only the names that Android's own lists show follow
+  the phone; Gradle takes them from the same translations.
 
 ## AI apps
 

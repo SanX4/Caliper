@@ -1,9 +1,14 @@
 //! The core as the Android app calls it: the functions of `app.caliper.Core`.
 //! The screens, alarms and widgets of one process all share one store.
 
+mod look;
+
 use caliper_core::store::{system_clock, Store};
 use caliper_protocol::product::DATABASE;
 use caliper_protocol::{Actor, ApiError};
+use caliper_shell::notes::{request, Request};
+use caliper_shell::words::word;
+use caliper_shell::files;
 use jni::objects::{JClass, JObject, JString};
 use jni::sys::{jboolean, jobjectArray, jstring};
 use jni::JNIEnv;
@@ -22,7 +27,7 @@ pub fn open(dir: &str, persian: bool) -> Result<(), ApiError> {
     if place.is_some() {
         return Ok(());
     }
-    let mut new = Store::open(&Path::new(dir).join(DATABASE), system_clock())?;
+    let mut new = Store::open_unattended(&Path::new(dir).join(DATABASE), system_clock())?;
     if new.is_new() && persian {
         let settings = json!({ "language": "fa", "calendar": "jalali", "week_start": 6 });
         new.call("set_settings", settings, &Actor::system(), None)?;
@@ -35,10 +40,29 @@ pub fn open(dir: &str, persian: bool) -> Result<(), ApiError> {
 pub fn call(method: &str, params: &str) -> Result<(Value, Option<Value>), ApiError> {
     let mut place = store();
     let store = place.as_mut().ok_or_else(|| ApiError::new("closed", "The database is not open."))?;
-    if method == "take_recovered" {
-        return Ok((json!(store.take_recovered()), None));
-    }
-    let params = serde_json::from_str(params).map_err(|e| ApiError::new("invalid", e.to_string()))?;
+    let params: Value = serde_json::from_str(params).map_err(|e| ApiError::new("invalid", e.to_string()))?;
+    let (method, params) = match method {
+        "take_recovered" => return Ok((json!(store.take_recovered()), None)),
+        "look" => return look::look(store, params).map(|seen| (seen, None)),
+        "back_up_daily" => return Ok((json!(store.back_up_daily().map_err(ApiError::from)?), None)),
+        "worklog_csv" => {
+            let name = files::worklog_name(&params);
+            let log = store.call("get_worklog", params, &Actor::user(), None)?.value;
+            let header = word(store.settings().language, "csv.header");
+            return Ok((json!({ "name": name, "text": files::worklog_csv(&log, &header) }), None));
+        }
+        "save_copy" => {
+            let folder = Path::new(params["folder"].as_str().unwrap_or_default());
+            return Ok((json!({ "name": store.save_copy(folder).map_err(ApiError::from)? }), None));
+        }
+        "import_file" => files::import(Path::new(params["path"].as_str().unwrap_or_default()))?,
+        // A button of a notification, the widget or the tile.
+        "act" => match request(params["arguments"].as_str().unwrap_or_default()) {
+            Request::Call(method, params) => (method, params),
+            _ => return Ok((Value::Null, None)),
+        },
+        _ => (method, params),
+    };
     let actor = Actor::user();
     let reply = store.call(method, params, &actor, None)?;
     let event = reply.change.map(|change| {

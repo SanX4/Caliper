@@ -36,6 +36,11 @@
     if (await app.run('restore_backup', { name })) app.say(t('backup.restored'));
   }
 
+  /** Out of the app: its own folder cannot be seen on a phone. */
+  async function copy() {
+    if ((await app.run<{ path: string | null }>('copy_backup'))?.path) app.say(t('backup.copied'));
+  }
+
   async function choose() {
     const path = (await app.run<{ path: string | null }>('choose_backup'))?.path;
     if (!path) return;
@@ -77,10 +82,14 @@
       {#if !onPhone}<button type="button" class="button" onclick={() => app.openPath(kept.value!.folder)}>{t('backup.folder')}</button>{/if}
     </details>
   {/if}
-  {#if !onPhone}<div class="row">
+  {#if onPhone}<div class="row">
+    <span class="label">{t('backup.copy')}</span>
+    <button type="button" class="button" disabled={busy} onclick={copy}>{t('save')}</button>
+  </div>{/if}
+  <div class="row">
     <span class="label">{t('import')}<small>{t('import.hint', { app: productName })}</small></span>
     <button type="button" class="button" disabled={busy} onclick={choose}>{t('import.choose')}</button>
-  </div>{/if}
+  </div>
 </section>
 
 {#if restoring}

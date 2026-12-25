@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- brand/svg/caliper-mark-black.svg, for the status bar. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="192" android:viewportHeight="192">
+    <group android:translateX="-32" android:translateY="-32">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M82.36 185.36Q76 179 82.36 172.64L201.64 53.36Q208 47 208 56L208 102Q208 111 201.64 117.36L114.36 204.64Q108 211 101.64 204.64Z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M48 105Q48 87 58 97L101 140L69 172L51 154Q48 151 48 147Z" />
+    </group>
+</vector>

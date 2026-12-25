@@ -23,13 +23,21 @@ export async function build() {
 
 /** What app.caliper.Page and MainActivity do for the page. */
 const HOST = `(() => {
-  const host = { onmessage: null, asked: [], postMessage(message) {
+  // What needs Android. A check sets other answers.
+  const own = {
+    open_path: () => null, phone_settings: () => null, choose_backup: () => ({ path: null }),
+    copy_backup: () => ({ path: 'copy.db' }), export_worklog: () => ({ path: 'worklog.csv' }),
+    take_target: () => { const target = host.target; host.target = null; return target; },
+    phone_state: () => ({ quiet: false, inexact: false, held: false }),
+  };
+  const host = { onmessage: null, asked: [], target: null, own, postMessage(message) {
     const end = message.indexOf('\\n'), [id, command, method] = message.slice(0, end).split(' '), body = message.slice(end + 1);
     if (command !== 'rpc') {
       host.asked.push([command, JSON.parse(body)]);
       return queueMicrotask(() => host.onmessage({ data: '+' + id + '\\nnull' }));
     }
     host.asked.push([method, JSON.parse(body)]);
+    if (own[method]) return queueMicrotask(() => host.onmessage({ data: '+' + id + '\\n' + JSON.stringify(own[method](JSON.parse(body)))}));
     fetch('/rpc/' + method, { method: 'POST', body }).then((r) => r.json()).then(([value, error, change]) => {
       host.onmessage({ data: (error ? '-' : '+') + id + '\\n' + JSON.stringify(error ?? value) });
       if (change) host.onmessage({ data: '!changed\\n' + JSON.stringify(change) });
@@ -115,7 +123,7 @@ export async function open({ name = 'phone', port = 9460, width = 384, height = 
     server.close();
     await sleep(200);
   };
-  return { ...driven, rpc, tap, drag, lift, says, back, keyboard, close, finger };
+  return { ...driven, data, rpc, tap, drag, lift, says, back, keyboard, close, finger };
 }
 
 /** A life in tasks, in one of the languages. */

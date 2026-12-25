@@ -21,16 +21,22 @@ class Page(private val activity: Activity, private val shell: Shell) {
         fun command(name: String, args: String): String
         /** What the core cannot do, because it needs Android. */
         val own: Set<String>
-        /** Does one of them. Returns what went wrong as JSON, or null. */
-        fun method(name: String, params: JSONObject): String?
+        /** Does one of them, and answers on the main thread once it is done. */
+        fun method(name: String, params: JSONObject, answer: Answered)
         /** The page has gone, for want of memory: make another. */
         fun lost()
+    }
+
+    /** The answer as JSON, or else what went wrong, as the core says it. */
+    fun interface Answered {
+        fun with(value: String?, error: String?)
     }
 
     val view = WebView(activity)
     private var port: JavaScriptReplyProxy? = null
     /** What holds until it is said anew, for a page that begins to listen. */
     private val standing = LinkedHashMap<String, String>()
+    private val hears = { change: String -> view.post { say("changed", change) }; Unit }
 
     init {
         view.settings.javaScriptEnabled = true
@@ -46,6 +52,7 @@ class Page(private val activity: Activity, private val shell: Shell) {
             heard(message.data ?: return@addWebMessageListener, reply)
         }
         view.loadUrl("$ORIGIN/index.html")
+        Core.listener = hears
     }
 
     fun say(event: String, json: String, stands: Boolean = false) {
@@ -55,6 +62,7 @@ class Page(private val activity: Activity, private val shell: Shell) {
 
     fun close() {
         port = null
+        if (Core.listener === hears) Core.listener = null
         view.destroy()
     }
 
@@ -71,18 +79,22 @@ class Page(private val activity: Activity, private val shell: Shell) {
             return
         }
         if (head[2] in shell.own) {
-            val error = shell.method(head[2], JSONObject(args))
-            reply.postMessage(if (error != null) "-${head[0]}\n$error" else "+${head[0]}\nnull")
+            shell.method(head[2], JSONObject(args)) { value, error -> answer(reply, head[0], value, error) }
             return
         }
         Core.worker.execute {
             val (value, error, change) = Core.call(head[2], args)
             view.post {
-                if (port !== reply) return@post
-                reply.postMessage(if (error != null) "-${head[0]}\n$error" else "+${head[0]}\n$value")
-                if (change != null) say("changed", change)
+                answer(reply, head[0], value, error)
+                if (change == null) return@post
+                if (port === reply) say("changed", change)
+                Outside.soon(activity.applicationContext)
             }
         }
+    }
+
+    private fun answer(reply: JavaScriptReplyProxy, id: String, value: String?, error: String?) {
+        if (port === reply) reply.postMessage(if (error != null) "-$id\n$error" else "+$id\n$value")
     }
 
     private inner class Client : WebViewClient() {

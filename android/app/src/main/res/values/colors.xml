@@ -1,5 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- What the page has behind it, until it is there. As in ui/src/styles/tokens.css. -->
+<!-- As in ui/src/styles/tokens.css. -->
 <resources>
+    <!-- What the page has behind it, until it is there. -->
     <color name="background">#F8F8F7</color>
+    <color name="ground">#FFFFFF</color>
+    <color name="text">#2C2C2C</color>
+    <color name="text_2">#B52C2C2C</color>
+    <color name="faint">#4D2C2C2C</color>
+    <color name="brand">#5C8DEB</color>
+    <color name="running">#FF4081</color>
+    <color name="current">#FFECF2</color>
+    <color name="late">#B71C1C</color>
+    <color name="ground_light">#FFFFFF</color>
+    <color name="text_light">#2C2C2C</color>
+    <color name="text_2_light">#B52C2C2C</color>
+    <color name="faint_light">#4D2C2C2C</color>
+    <color name="brand_light">#5C8DEB</color>
+    <color name="running_light">#FF4081</color>
+    <color name="current_light">#FFECF2</color>
+    <color name="late_light">#B71C1C</color>
+    <color name="ground_dark">#242424</color>
+    <color name="text_dark">#E6E6E6</color>
+    <color name="text_2_dark">#A6EBEBEB</color>
+    <color name="faint_dark">#66E6E6E6</color>
+    <color name="brand_dark">#7BA5F0</color>
+    <color name="running_dark">#FF4081</color>
+    <color name="current_dark">#583541</color>
+    <color name="late_dark">#FF8A80</color>
 </resources>

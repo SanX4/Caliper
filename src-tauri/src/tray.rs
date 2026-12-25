@@ -1,8 +1,8 @@
 use crate::service::Service;
-use crate::words::word;
 use caliper_core::settings::Language;
 use caliper_protocol::product::NAME;
 use caliper_protocol::Actor;
+use caliper_shell::words::word;
 use serde_json::json;
 use std::sync::Arc;
 use tauri::image::Image;

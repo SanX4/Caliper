@@ -1,17 +1,18 @@
 // Checks what docs/GUIDE.md promises, on the screens of the Android app and with
 // a finger: node scripts/phone-check-screens.mjs [--built]
-// Two halves that need nothing of each other run at the same time.
+// Three parts that need nothing of each other run at the same time.
 import { spawn } from 'node:child_process';
+import { join } from 'node:path';
 import { build, fill, open } from './phone-drive.mjs';
-import { sleep } from './ui-drive.mjs';
+import { root, sleep } from './ui-drive.mjs';
 
-const half = process.argv.find((x) => /^--half=/.test(x))?.at(-1);
-if (!half) {
+const part = process.argv.find((x) => /^--part=/.test(x))?.at(-1);
+if (!part) {
   if (!process.argv.includes('--built')) await build();
-  const one = (n) => new Promise((ok) => spawn(process.execPath, [import.meta.filename, `--half=${n}`], { stdio: 'inherit' }).on('exit', ok));
-  process.exit((await Promise.all([one(1), one(2)])).some(Boolean) ? 1 : 0);
+  const one = (n) => new Promise((ok) => spawn(process.execPath, [import.meta.filename, `--part=${n}`], { stdio: 'inherit' }).on('exit', ok));
+  process.exit((await Promise.all([1, 2, 3].map(one))).some(Boolean) ? 1 : 0);
 }
-const app = await open({ name: `screens${half}`, port: 9470 + 2 * half });
+const app = await open({ name: `screens${part}`, port: 9470 + 2 * part });
 const { js, tap, drag, back, rpc } = app;
 let good = 0;
 let bad = 0;
@@ -53,7 +54,7 @@ try {
   await fill(app, 'en');
   const { day } = await rpc('get_view', { view: 'today' });
 
-  if (half === '1') {
+  if (part === '1') {
     // Every screen from every other, by the bar.
     for (const name of ['Inbox', 'Upcoming', 'Planner', 'Boards', 'Habits', 'Notes', 'History', 'Website', 'calls', 'Settings', 'Calendar']) {
       await go(name);
@@ -144,7 +145,7 @@ try {
     await touch('dialog[open] button', 'Save', 600);
     check('a new habit is kept', (await rpc('manage_habits', {})).habits.some((h) => h.title === 'Stretch'));
 
-  } else {
+  } else if (part === '2') {
     // Notes
     await go('Notes');
     await tap('.page textarea');
@@ -241,15 +242,66 @@ try {
     await is('it gets dark', `document.documentElement.dataset.theme === 'dark'`);
     await tap(await js(`(() => { [...document.querySelectorAll('.page [role=radio]')].at(4).id = 'fa'; return '#fa'; })()`), 900);
     await is('and Persian, from right to left', `document.documentElement.dir === 'rtl'`);
+  } else {
+    // From elsewhere on the phone: a notification, the widget, another app.
+    const comes = async (target) => (await js(`caliperHost.target = ${JSON.stringify(target)}`), await app.says('navigate', {}), await sleep(700));
+    const [first] = await today();
+    await comes({ task: first.id });
+    await is('a notification opens its task', `document.querySelector('.details, aside, .sheet')?.textContent.includes(${JSON.stringify(first.title)}) || !!document.querySelector('[data-id="${first.id}"].active, [data-id="${first.id}"].chosen')`);
+    await back(700);
+    await comes({ view: 'focus' });
+    check('and the timer its screen', (await title()) === 'Focus', await title());
+    await comes({ add: true, text: 'A good read', notes: 'https://example.com/read' });
+    await is('a shared text is there to be added', `document.querySelector('dialog[open] input').value === 'A good read' && document.querySelector('dialog[open] .notes').textContent.includes('example.com')`);
+    await tap('dialog[open] .send', 700);
+    const { tasks } = await rpc('search_tasks', { query: 'A good read' });
+    const kept = await rpc('get_task', { id: tasks[0].id });
+    check('with the rest below it, and for no day', kept.notes === 'https://example.com/read' && !kept.due, kept);
+    await is('which is for this one alone', `!document.querySelector('dialog[open] .notes') && !document.querySelector('dialog[open] input').value`);
+    await back(700);
 
+    // What Android is told after a change: crates/mobile/src/look.rs has the tests.
+    await rpc('timer', { action: 'start', task: tasks[0].id });
+    const seen = await rpc('look');
+    check('the timer stands in a notification', seen.timer.title === 'A good read' && seen.widget.running, seen);
+    await rpc('act', { arguments: 'pause:' });
+    check('and stops from there', !(await rpc('timer')).running);
+
+    // Settings
+    await go('Settings');
+    await is('nothing is wrong with the reminders', `[...document.querySelectorAll('.page .label')].some((x) => x.textContent.startsWith('Reminders come late'))`);
+    await js(`caliperHost.own.phone_state = () => ({ quiet: true, inexact: false, held: false })`);
+    await js(`document.dispatchEvent(new Event('visibilitychange'))`);
+    await touch('.page button', 'Turn on');
+    await is('a phone that keeps them quiet is told of', `caliperHost.asked.some(([m, p]) => m === 'phone_settings' && p.of === 'quiet')`);
+    await rests('Settings');
+
+    // Files
+    await touch('.page button', 'Save', 700);
+    await is('a copy goes out', `caliperHost.asked.some(([m]) => m === 'copy_backup') && document.body.textContent.includes('The copy is saved')`);
+    const chosen = (path) => js(`caliperHost.own.choose_backup = () => ({ path: ${JSON.stringify(path)} })`);
+    const { name } = await rpc('save_copy', { folder: app.data });
+    await rpc('add_tasks', { tasks: [{ text: 'Later than the copy' }] });
+    await chosen(join(app.data, name));
+    await touch('.page button', 'Choose a file', 700);
+    await touch('dialog[open] button', 'Restore', 1200);
+    check('and takes the place of everything', (await rpc('search_tasks', { query: 'Later than the copy' })).total === 0);
+    const before = (await rpc('get_lists')).projects.length;
+    await chosen(join(root, 'crates/core/tests/fixtures/original-backup.json'));
+    await touch('.page button', 'Choose a file', 1500);
+    check('a backup of the original comes in', (await rpc('get_lists')).projects.length > before);
+    await go('History');
+    await touch('[role=tab], [role=radio]', 'Worklog', 600);
+    await touch('main button', 'CSV', 500);
+    await is('the worklog goes into a file', `caliperHost.asked.some(([m]) => m === 'export_worklog') && document.body.textContent.includes('worklog.csv')`);
   }
   check('no errors', app.problems.filter((x) => !x.includes('404')).length === 0, app.problems);
 } catch (e) {
   bad++;
   console.log(e.stack);
-  await app.shot(`.cache/phone/failed${half}.png`);
+  await app.shot(`.cache/phone/failed${part}.png`);
 } finally {
   await app.close();
 }
-console.log(`half ${half}: ${good} ok, ${bad} failed`);
+console.log(`part ${part}: ${good} ok, ${bad} failed`);
 process.exit(bad ? 1 : 0);

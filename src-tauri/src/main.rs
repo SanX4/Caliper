@@ -11,7 +11,6 @@ mod system;
 mod tray;
 mod widget;
 mod window;
-mod words;
 
 use caliper_protocol::pipe::{Client, Server};
 use caliper_protocol::{data_dir, Actor, ApiError};

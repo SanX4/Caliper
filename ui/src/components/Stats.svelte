@@ -10,7 +10,6 @@
   import { app } from '../lib/app.svelte';
   import { addDays, dayNumber, duration, locale, longDay, monthShort, monthTitle, num, parseDay, parts, readDuration, relativeDay, spanTitle, t, tn, weekdayShort, type Key } from '../lib/i18n.svelte';
   import { flow } from '../lib/flow.svelte';
-  import { onPhone } from '../lib/host';
   import { live } from '../lib/live.svelte';
   import { turnPart } from '../lib/turnPage';
   import Columns from './Columns.svelte';
@@ -161,7 +160,7 @@
         </section>
       {:else if place.tab === 'worklog' && log.value}
         {#if byDay.length}
-          {#if !onPhone}<div class="tools"><button type="button" class="button" onclick={save}><Icon name="download" size={18} />{t('stats.export')}</button></div>{/if}
+          <div class="tools"><button type="button" class="button" onclick={save}><Icon name="download" size={18} />{t('stats.export')}</button></div>
         {:else}<p class="none">{t('stats.nothing')}</p>{/if}
         {#each byDay as [day, entries] (day)}
           <section class="day">

@@ -204,6 +204,7 @@ export interface Settings {
   remind_at_start: boolean;
   idle_min: number;
   break_after_min: number;
+  still_busy_min: number;
   focus_min: number;
   break_min: number;
   long_break_min: number;

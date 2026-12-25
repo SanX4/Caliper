@@ -1,16 +1,18 @@
 //! Connects the store to the window, the pipe and the clock.
 
 use crate::idle::{self, Idle};
-use crate::notify::{Away, Notifier};
+use crate::notify::Notifier;
 use crate::system::{self, Shortcuts};
 use crate::widget::{self, View};
-use crate::words::{digits, word};
 use crate::{clients, setup, tray, window};
 use caliper_core::settings::{Language, Theme};
 use caliper_core::store::{system_clock, Store};
 use caliper_core::{Tick, CHECKPOINT_MS};
 use caliper_protocol::product::DATABASE;
 use caliper_protocol::{Actor, ActorKind, ApiError};
+use caliper_shell::notes::Away;
+use caliper_shell::words::word;
+use caliper_shell::{files, glance};
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 use std::sync::{mpsc, Arc, Mutex, MutexGuard, PoisonError};
@@ -239,21 +241,14 @@ impl Service {
         Ok(reply.value)
     }
 
-    /// A database is a copy of this app's own data; anything else has to be the
-    /// original's backup.
     fn import(&self, params: &Value) -> Result<Value, ApiError> {
-        let path = Path::new(params["path"].as_str().unwrap_or_default());
-        if path.extension().is_some_and(|e| e.eq_ignore_ascii_case("db")) {
-            return self.handle("restore_backup", json!({ "file": path }), &Actor::user(), None);
-        }
-        let text = std::fs::read_to_string(path)
-            .map_err(|e| ApiError::new("read", format!("{}: {e}", path.display())))?;
-        self.handle("import_backup", json!({ "text": text }), &Actor::user(), None)
+        let (method, params) = files::import(Path::new(params["path"].as_str().unwrap_or_default()))?;
+        self.handle(method, params, &Actor::user(), None)
     }
 
     /// Writes the worklog where the user wants it. No path: they changed their mind.
     fn export(&self, params: Value) -> Result<Value, ApiError> {
-        let name = format!("{}-{}.csv", params["from"].as_str().unwrap_or("worklog"), params["to"].as_str().unwrap_or(""));
+        let name = files::worklog_name(&params);
         let log = lock(&self.store).call("get_worklog", params, &Actor::user(), None)?.value;
         let path = if window::testing() {
             Some(self.data_dir.join("worklog.csv"))
@@ -261,7 +256,7 @@ impl Service {
             system::ask_where_to_save(&self.app, &name)
         };
         let Some(path) = path else { return Ok(json!({ "path": null })) };
-        std::fs::write(&path, worklog_csv(&log, &word(self.language(), "csv.header")))
+        std::fs::write(&path, files::worklog_csv(&log, &word(self.language(), "csv.header")))
             .map_err(|e| ApiError::new("write", format!("{}: {e}", path.display())))?;
         Ok(json!({ "path": path.to_string_lossy() }))
     }
@@ -273,45 +268,9 @@ impl Service {
         if !settings.widget {
             return None;
         }
-        let language = settings.language;
-        let mut ask = |method: &str, params: Value| {
-            store.call(method, params, &Actor::system(), None).map(|r| r.value).unwrap_or_default()
-        };
-        let timer = ask("timer", json!({}));
-        let focus = ask("focus", json!({}));
-        let running = timer["running"] == true;
-        let today = if running { Value::Null } else { ask("get_view", json!({ "view": "today" })) };
-        let task = if running {
-            &timer
-        } else {
-            let open = today["tasks"].as_array().into_iter().flatten();
-            open.chain(today["overdue"].as_array().into_iter().flatten()).next().unwrap_or(&Value::Null)
-        };
-        let id = task["task_id"].as_str().or(task["id"].as_str()).map(String::from);
-        // What is left of a stretch of focused work, or else the time so far.
-        let left = focus["length_ms"].as_i64().map(|ms| (ms - focus["elapsed_ms"].as_i64().unwrap_or(0)).max(0));
-        let note = match left.filter(|_| focus["active"] == true) {
-            Some(ms) => {
-                let phase = if focus["phase"] == "break" { "focus.break" } else { "focus.work" };
-                format!("{}: {}", word(language, phase), length(language, (ms as f64 / 60_000.0).ceil()))
-            }
-            None => match (task["spent_min"].as_f64(), task["estimate_min"].as_f64()) {
-                (spent, Some(all)) => {
-                    format!("{} / {}", length(language, spent.unwrap_or(0.0)), length(language, all))
-                }
-                (Some(spent), None) => length(language, spent),
-                (None, None) => String::new(),
-            },
-        };
         Some(View {
-            title: match &id {
-                Some(_) => task["title"].as_str().unwrap_or_default().into(),
-                None => word(language, "day.finished"),
-            },
-            task: id,
-            note,
-            running,
-            rtl: language == Language::Fa,
+            glance: glance::look(&mut store),
+            rtl: settings.language == Language::Fa,
             dark: match settings.theme {
                 Theme::Dark => true,
                 Theme::Light => false,
@@ -356,50 +315,5 @@ impl Service {
         }
         window::open(&self.app);
         Ok(json!({ "opened": true, "at": target }))
-    }
-}
-
-/// "1h 20m", as the window writes it.
-fn length(language: Language, minutes: f64) -> String {
-    let all = minutes.floor() as i64;
-    let (h, m) = (all / 60, all % 60);
-    let key = match (h, m) {
-        (0, _) => "duration.m",
-        (_, 0) => "duration.h",
-        _ => "duration.hm",
-    };
-    digits(language, &word(language, key).replace("{h}", &h.to_string()).replace("{m}", &m.to_string()))
-}
-
-/// Starts with a mark that tells Excel the text is Unicode.
-fn worklog_csv(log: &Value, header: &str) -> String {
-    let cell = |v: &Value| {
-        let text = v.as_str().unwrap_or_default();
-        // A spreadsheet would run a title that starts like a formula.
-        let safe = if text.starts_with(['=', '+', '-', '@', '\t', '\r']) { "'" } else { "" };
-        format!("\"{safe}{}\"", text.replace('"', "\"\""))
-    };
-    let mut out = format!("\u{feff}{header}\r\n");
-    for e in log["entries"].as_array().into_iter().flatten() {
-        let minutes = e["spent_min"].as_f64().unwrap_or_default();
-        let day = e["day"].as_str().unwrap_or_default();
-        out += &format!("{day},{},{},{minutes}\r\n", cell(&e["project"]), cell(&e["task"]));
-    }
-    out
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn csv_is_safe_to_open() {
-        let log = json!({ "entries": [
-            { "day": "2026-03-04", "project": null, "task": "Say \"hi\", twice", "spent_min": 12.5 },
-            { "day": "2026-03-03", "project": "Home", "task": "=HYPERLINK(1)", "spent_min": 3.0 },
-        ] });
-        let lines: Vec<_> = worklog_csv(&log, "a,b,c,d").lines().map(String::from).collect();
-        assert_eq!(lines[1], "2026-03-04,\"\",\"Say \"\"hi\"\", twice\",12.5");
-        assert_eq!(lines[2], "2026-03-03,\"Home\",\"'=HYPERLINK(1)\",3");
     }
 }

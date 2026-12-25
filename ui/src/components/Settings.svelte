@@ -4,6 +4,7 @@
   import { onPhone } from '../lib/host';
   import { clockTime, languageName, num, productName, productVersion, t, weekdayNames, type Key } from '../lib/i18n.svelte';
   import Backups from './Backups.svelte';
+  import Ringing from './Ringing.svelte';
   import Icon from './Icon.svelte';
   import Menu from './Menu.svelte';
   import NumberField from './NumberField.svelte';
@@ -16,7 +17,7 @@
 
   const SOURCE = 'https://github.com/SanX4/Caliper';
 
-  type Length = 'focus_min' | 'break_min' | 'long_break_min' | 'break_after_min' | 'idle_min';
+  type Length = 'focus_min' | 'break_min' | 'long_break_min' | 'break_after_min' | 'idle_min' | 'still_busy_min';
   type Shortcut = 'shortcut_show' | 'shortcut_add';
   let recording = $state<Shortcut | null>(null);
   let taken = $state<string[]>([]);
@@ -121,7 +122,8 @@
     <h2>{t('settings.reminders')}</h2>
     {@render toggle('remind_at_start', t('settings.remind'), t('settings.remind.hint'))}
     {@render length('break_after_min', t('settings.breakAfter'), t('settings.breakAfter.hint'))}
-    {#if !onPhone}{@render length('idle_min', t('settings.idle'), t('settings.idle.hint'))}{/if}
+    {#if onPhone}{@render length('still_busy_min', t('settings.busy'), t('settings.busy.hint'))}<Ringing />
+    {:else}{@render length('idle_min', t('settings.idle'), t('settings.idle.hint'))}{/if}
   </section>
 
   <section>

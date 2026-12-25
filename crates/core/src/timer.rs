@@ -86,22 +86,29 @@ pub fn add_time(cx: &Cx, task: &str, day: NaiveDate, ms: i64) -> Result<()> {
     Ok(())
 }
 
-/// Books the time since the last checkpoint, split where a day ended.
+/// Adds the last `ms` to a task, or takes them off again, split where a day
+/// ended.
+fn add_until_now(cx: &Cx, task: &str, ms: i64, sign: i64) -> Result<()> {
+    let hour = TimeDelta::hours(cx.settings.day_start_hour as i64);
+    let (mut day, mut end, mut left) = (cx.today, cx.now.local, ms);
+    while left > 0 {
+        let start = day.and_time(NaiveTime::MIN) + hour;
+        let part = (end - start).num_milliseconds().clamp(0, left);
+        if part > 0 {
+            add_time(cx, task, day, sign * part)?;
+        }
+        left -= part;
+        end = start;
+        day = day - Days::new(1);
+    }
+    Ok(())
+}
+
+/// Books the time since the last checkpoint.
 fn book(cx: &Cx, run: &mut Running) -> Result<()> {
     let gap = cx.now.ms - run.booked_to;
-    if gap > 0 && gap <= SLEPT_MS {
-        let from = cx.now.local - TimeDelta::milliseconds(gap);
-        let first = logical_day(from, cx.settings);
-        cx.unlogged(|| {
-            if first == cx.today {
-                return add_time(cx, &run.task_id, cx.today, gap);
-            }
-            let hour = TimeDelta::hours(cx.settings.day_start_hour as i64);
-            let midnight = cx.today.and_time(NaiveTime::MIN) + hour;
-            let after = (cx.now.local - midnight).num_milliseconds().clamp(0, gap);
-            add_time(cx, &run.task_id, first, gap - after)?;
-            add_time(cx, &run.task_id, cx.today, after)
-        })?;
+    if gap > 0 && (gap <= SLEPT_MS || cx.unattended) {
+        cx.unlogged(|| add_until_now(cx, &run.task_id, gap, 1))?;
     }
     run.booked_to = cx.now.ms;
     Ok(())
@@ -113,6 +120,26 @@ pub fn checkpoint(cx: &Cx) -> Result<bool> {
     book(cx, &mut run)?;
     cx.set_runtime("timer", Some(&run))?;
     Ok(true)
+}
+
+/// Whether so much time waits to be booked that numbers would be seen to be old.
+pub fn is_behind(cx: &Cx) -> Result<bool> {
+    let run: Option<Running> = cx.runtime("timer")?;
+    Ok(run.is_some_and(|r| cx.now.ms - r.booked_to >= CHECKPOINT_MS))
+}
+
+/// The task the timer runs for, and since when.
+pub fn running(cx: &Cx) -> Result<Option<(String, i64)>> {
+    Ok(cx.runtime::<Running>("timer")?.map(|r| (r.task_id, r.started_at)))
+}
+
+/// Nobody worked since `from`: that time goes, and so do the timer and the
+/// session it may belong to.
+pub fn forget_since(cx: &Cx, from: i64) -> Result<()> {
+    if let Some(task) = stop(cx)? {
+        cx.unlogged(|| add_until_now(cx, &task, cx.now.ms - from, -1))?;
+    }
+    cx.set_runtime("focus", None::<&()>)
 }
 
 /// A timer found running at start belongs to a session that ended abruptly.

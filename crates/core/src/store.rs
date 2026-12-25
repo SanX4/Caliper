@@ -34,6 +34,8 @@ pub struct Store {
     path: Option<PathBuf>,
     /// The copy that took the place of a database that could not be read.
     recovered: Option<Backup>,
+    /// See [`Cx::unattended`].
+    unattended: bool,
 }
 
 /// What a request did, for telling the UI.
@@ -107,6 +109,7 @@ fn user_writer(method: &str) -> Option<Handler> {
         "empty_trash" => |cx, _| tasks::empty_trash(cx),
         "snooze" => reminders::snooze,
         "was_away" => reminders::was_away,
+        "still_busy" => reminders::answer_busy,
         "log_day" => timer::log_day,
         "habit_watch" => entities::habit_watch,
         "set_settings" => |cx, p| settings::set(cx, input(p)?),
@@ -196,6 +199,16 @@ fn replace_damaged(path: &Path, now: NaiveDateTime) -> Result<Option<Backup>> {
 
 impl Store {
     pub fn open(path: &Path, clock: Clock) -> Result<Self> {
+        Self::open_as(path, clock, false)
+    }
+
+    /// For an app that is not there all the time, as on a phone. A timer that was
+    /// left running goes on.
+    pub fn open_unattended(path: &Path, clock: Clock) -> Result<Self> {
+        Self::open_as(path, clock, true)
+    }
+
+    fn open_as(path: &Path, clock: Clock, unattended: bool) -> Result<Self> {
         let mut recovered = None;
         let db = match open_file(path, clock().local) {
             Err(Error::Db(e)) if is_damaged(&e) => {
@@ -204,23 +217,25 @@ impl Store {
             }
             other => other?,
         };
-        let mut store = Self::with(db, clock)?;
+        let mut store = Self::with(db, clock, unattended)?;
         store.path = Some(path.to_path_buf());
         store.recovered = recovered;
         Ok(store)
     }
 
     pub fn in_memory(clock: Clock) -> Result<Self> {
-        Self::with(db::open_in_memory()?, clock)
+        Self::with(db::open_in_memory()?, clock, false)
     }
 
-    fn with(db: Connection, clock: Clock) -> Result<Self> {
+    fn with(db: Connection, clock: Clock, unattended: bool) -> Result<Self> {
         let settings = settings::load(&db)?;
-        let mut store = Store { db, clock, settings, prepared: None, path: None, recovered: None };
+        let mut store = Store { db, clock, settings, prepared: None, path: None, recovered: None, unattended };
         history::prune(&store.db, (store.clock)().ms)?;
-        store.write("recover", &Actor::system(), None, |cx| {
-            timer::recover(cx).map(|()| (Value::Null, None))
-        })?;
+        if !unattended {
+            store.write("recover", &Actor::system(), None, |cx| {
+                timer::recover(cx).map(|()| (Value::Null, None))
+            })?;
+        }
         store.new_day()?;
         Ok(store)
     }
@@ -273,12 +288,13 @@ impl Store {
         key: Option<&str>,
     ) -> Result<Reply> {
         self.new_day()?;
+        self.catch_up()?;
         let asks = only_asks(method, &params);
         if let Some(read) = reader(method).or_else(|| writer(method).filter(|_| asks)) {
             let now = (self.clock)();
             // One snapshot for all the queries behind one answer.
             let tx = self.db.transaction()?;
-            let cx = context(&tx, now, &self.settings, actor);
+            let cx = context(&tx, now, &self.settings, actor, self.unattended);
             return Ok(Reply { value: read(&cx, params)?, change: None });
         }
         if let Some(write) = writer(method) {
@@ -323,6 +339,11 @@ impl Store {
 
     pub fn back_up(&mut self, kind: Kind) -> Result<Backup> {
         backup::write(&self.db, &self.backup_dir()?, (self.clock)().local, kind)
+    }
+
+    /// Writes a copy of everything into another folder. Returns its name.
+    pub fn save_copy(&self, folder: &Path) -> Result<String> {
+        Ok(backup::write(&self.db, folder, (self.clock)().local, Kind::Manual)?.name)
     }
 
     /// Makes the copy of the day. Cheap to call when there is nothing to do.
@@ -422,7 +443,7 @@ impl Store {
         }
         tx.execute_batch("DELETE FROM change_log; UPDATE capture SET is_on = 1;")?;
         let (value, change) = {
-            let cx = context(&tx, now, &self.settings, actor);
+            let cx = context(&tx, now, &self.settings, actor, self.unattended);
             let (value, undoes) = f(&cx)?;
             tx.execute_batch("UPDATE capture SET is_on = 0")?;
             let change = history::commit(&cx, method, key, &value, undoes)?;
@@ -458,6 +479,19 @@ impl Store {
         Ok(true)
     }
 
+    /// Where nobody calls [`Self::tick`] every minute, the timer is booked when
+    /// somebody asks for something.
+    fn catch_up(&mut self) -> Result<()> {
+        if self.unattended {
+            let actor = Actor::system();
+            let cx = context(&self.db, (self.clock)(), &self.settings, &actor, true);
+            if timer::is_behind(&cx)? {
+                self.checkpoint()?;
+            }
+        }
+        Ok(())
+    }
+
     /// Books the running timer. Returns whether one is running.
     pub fn checkpoint(&mut self) -> Result<bool> {
         let mut running = false;
@@ -489,6 +523,6 @@ impl Store {
     }
 }
 
-fn context<'a>(db: &'a Connection, now: Now, settings: &'a Settings, actor: &'a Actor) -> Cx<'a> {
-    Cx { db, now, today: logical_day(now.local, settings), settings, actor }
+fn context<'a>(db: &'a Connection, now: Now, settings: &'a Settings, actor: &'a Actor, unattended: bool) -> Cx<'a> {
+    Cx { db, now, today: logical_day(now.local, settings), settings, actor, unattended }
 }

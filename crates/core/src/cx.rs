@@ -70,6 +70,9 @@ pub struct Cx<'a> {
     pub today: NaiveDate,
     pub settings: &'a Settings,
     pub actor: &'a Actor,
+    /// The app is not there all the time, as on a phone: the timer goes on
+    /// without it, and silence says nothing about whether somebody works.
+    pub unattended: bool,
 }
 
 /// The day a moment counts for, when days start later than midnight.

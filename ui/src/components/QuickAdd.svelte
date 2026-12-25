@@ -1,6 +1,7 @@
 <script lang="ts">
   // A bar over the page for writing new tasks, one after the other. What the
   // text says shows in the chips; what is chosen there wins over the text.
+  import { tick } from 'svelte';
   import { rpc, type Item, type Priority, type Span } from '../lib/api';
   import { flow } from '../lib/flow.svelte';
   import { addDays, duration, locale, t, tn, when, type Key } from '../lib/i18n.svelte';
@@ -48,6 +49,14 @@
       if (!box.open) box.showModal();
       input.focus();
     } else if (box.open) box.close();
+  });
+
+  $effect(() => {
+    if (app.shared === null) return;
+    text = app.shared;
+    own = {};
+    app.shared = null;
+    void tick().then(changed);
   });
 
   $effect(() => {
@@ -162,6 +171,8 @@
       tasks: [{ text: line, ...chosen }],
       defaults: base,
     });
+    // They belonged to this one alone.
+    if (reply && app.addBase?.notes) app.addBase = {};
     // Nothing typed may get lost.
     if (!reply && !text) {
       text = line;
@@ -256,6 +267,10 @@
       <Menu items={estimates} label={t('task.estimate')} class={estimate ? 'chip press set' : 'chip press'}><Icon name="estimate" size={18} />{estimate ? duration(estimate) : t('task.estimate')}</Menu>
       <Menu items={repeats} label={t('task.repeats')} class={repeat ? 'chip press set' : 'chip press'}><Icon name="repeat" size={18} />{repeat ? tn(`cycle.${repeat.cycle}`, repeat.every) : t('task.repeats')}</Menu>
     </div>
+
+    {#if app.addBase?.notes}
+      <p class="notes"><Icon name="note" size={18} /><span class="cut own-dir">{app.addBase.notes}</span></p>
+    {/if}
 
     {#if matches.length}
       <ul class="matches" id="add-matches" role="listbox">
@@ -370,6 +385,15 @@
   }
   .chips :global(.chip.set) {
     color: var(--text-strong);
+  }
+  .notes {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    padding: var(--space-2) var(--space-2) 0;
+    color: var(--text-2);
+    font-size: var(--size-1);
   }
   .matches {
     position: absolute;

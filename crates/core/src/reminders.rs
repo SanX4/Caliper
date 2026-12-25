@@ -22,6 +22,9 @@ pub enum Notice {
     BreakOver,
     /// So many minutes of work without a break.
     TakeBreak(i64),
+    /// The timer has been on for so many minutes, and nobody can tell whether
+    /// somebody still works.
+    StillBusy { task: String, title: String, minutes: i64 },
 }
 
 /// What [`crate::store::Store::tick`] found.
@@ -41,6 +44,18 @@ struct State {
     snoozed: Vec<Snoozed>,
     #[serde(default)]
     work: Option<Work>,
+    #[serde(default)]
+    trusted: Option<Trusted>,
+}
+
+/// Up to when a running timer is known to be right.
+#[derive(Clone, Copy, Serialize, Deserialize)]
+struct Trusted {
+    /// Which run of the timer it is about.
+    started_at: i64,
+    until: i64,
+    /// Times asked since then.
+    asked: i64,
 }
 
 /// Work without a break worth the name, on whatever task.
@@ -50,6 +65,17 @@ struct Work {
     to: i64,
     /// Breaks suggested so far.
     told: i64,
+    /// The timer still ran when this was written.
+    #[serde(default)]
+    on: bool,
+}
+
+impl Work {
+    /// The app looks again after every change, so where it is not there all the
+    /// time, a timer that ran then has been running since.
+    fn goes_on(&self, cx: &Cx) -> bool {
+        self.on && cx.unattended || (0..BREAK_MS).contains(&(cx.now.ms - self.to))
+    }
 }
 
 /// Not working for so long is a break.
@@ -111,30 +137,84 @@ pub fn check(cx: &Cx, tick: &mut Tick) -> Result<()> {
         }
     }
     let ms = cx.now.ms;
-    let mut work = state.work.filter(|w| (0..BREAK_MS).contains(&(ms - w.to)));
-    if tick.timer_runs {
-        let w = work.get_or_insert(Work { from: ms, to: ms, told: 0 });
+    let mut soonest: Option<i64> = None;
+    let mut work = state.work.filter(|w| w.goes_on(cx));
+    if let Some(w) = work.as_mut().filter(|w| w.on && cx.unattended) {
         w.to = ms;
+        w.on = false;
+    }
+    if tick.timer_runs {
+        let w = work.get_or_insert(Work { from: ms, to: ms, told: 0, on: true });
+        w.to = ms;
+        w.on = true;
         let every = cx.settings.break_after_min as i64 * 60_000;
         // A focus session has breaks of its own.
         if every > 0 && (ms - w.from) / every > w.told && !timer::in_focus(cx)? {
             w.told = (ms - w.from) / every;
             tick.notices.push(Notice::TakeBreak((ms - w.from) / 60_000));
         }
+        // Nobody looks every minute there.
+        if every > 0 && cx.unattended {
+            soonest = Some(w.from + (w.told + 1) * every - ms).filter(|left| *left > 0);
+        }
     }
-    state = State { to: Some(now), snoozed: waiting, work };
+    let (trusted, ask) = still_busy(cx, state.trusted, tick)?;
+    state = State { to: Some(now), snoozed: waiting, work, trusted };
     cx.set_runtime("reminders", Some(&state))?;
 
     let (over, focus) = timer::focus_end(cx)?;
     tick.notices.extend(over.map(|work| if work { Notice::WorkOver } else { Notice::BreakOver }));
-    tick.next_ms = [next.map(|n| (n - now).num_milliseconds()), focus].into_iter().flatten().min();
+    tick.next_ms = [next.map(|n| (n - now).num_milliseconds()), focus, soonest, ask].into_iter().flatten().min();
     Ok(())
+}
+
+/// Asks about a timer that has been on for long, where there is nothing else to
+/// tell by. Also returns how long until the next time.
+fn still_busy(cx: &Cx, known: Option<Trusted>, tick: &mut Tick) -> Result<(Option<Trusted>, Option<i64>)> {
+    let every = cx.settings.still_busy_min as i64 * 60_000;
+    let Some((task, started_at)) = timer::running(cx)?.filter(|_| cx.unattended) else { return Ok((None, None)) };
+    let mut known = known
+        .filter(|k| k.started_at == started_at)
+        .unwrap_or(Trusted { started_at, until: started_at, asked: 0 });
+    if every == 0 {
+        return Ok((Some(known), None));
+    }
+    let on = cx.now.ms - known.until;
+    if on / every > known.asked {
+        known.asked = on / every;
+        let title = cx.maybe("SELECT title FROM task WHERE id = ?1", &[&task])?.unwrap_or_default();
+        tick.notices.push(Notice::StillBusy { task, title, minutes: on / 60_000 });
+    }
+    Ok((Some(known), Some((known.asked + 1) * every - on)))
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct BusyParams {
+    yes: bool,
+}
+
+/// The answer to [`Notice::StillBusy`]. No: the time since it was last right
+/// goes, and the timer stops.
+pub fn answer_busy(cx: &Cx, params: Value) -> Result<Value> {
+    let p: BusyParams = input(params)?;
+    let mut state: State = cx.runtime("reminders")?.unwrap_or_default();
+    let Some((_, started_at)) = timer::running(cx)? else { return Ok(Value::Null) };
+    if p.yes {
+        state.trusted = Some(Trusted { started_at, until: cx.now.ms, asked: 0 });
+    } else {
+        let known = state.trusted.take().filter(|k| k.started_at == started_at);
+        timer::forget_since(cx, known.map_or(started_at, |k| k.until))?;
+        state.work = None;
+    }
+    cx.set_runtime("reminders", Some(&state))?;
+    Ok(Value::Null)
 }
 
 /// Milliseconds of work since the last break.
 pub fn without_break(cx: &Cx) -> Result<i64> {
     let state: State = cx.runtime("reminders")?.unwrap_or_default();
-    let work = state.work.filter(|w| (0..BREAK_MS).contains(&(cx.now.ms - w.to)));
+    let work = state.work.filter(|w| w.goes_on(cx));
     let running = timer::status(cx)?["running"] == true;
     Ok(work.map_or(0, |w| if running { cx.now.ms } else { w.to } - w.from))
 }

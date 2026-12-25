@@ -36,7 +36,7 @@ export interface Editing {
 /** Screens that are not lists of tasks. */
 const PAGES = new Set<Route['view']>(['planner', 'calendar', 'boards', 'habits', 'notes', 'stats', 'endday', 'focus', 'settings', 'connect'] satisfies Page[]);
 /** What a new task gets where its text does not say otherwise. */
-export type AddBase = { due?: string; project?: string; add_tags?: string[] };
+export type AddBase = { due?: string; project?: string; add_tags?: string[]; notes?: string };
 export type Toast = { id: number; text: string; undo?: number; bad?: boolean };
 
 const MINUTE = 60000;
@@ -45,7 +45,7 @@ class App {
   settings = $state.raw<Settings>({
     language: 'en', theme: 'system', calendar: 'gregorian', day_first: true, week_start: 1,
     reduce_motion: false, low_memory: false, sidebar_open: true, widget: false, day_start_hour: 0, remind_at_start: true,
-    idle_min: 5, break_after_min: 60, focus_min: 25, break_min: 5, long_break_min: 15, shortcut_show: null, shortcut_add: null,
+    idle_min: 5, break_after_min: 60, still_busy_min: 120, focus_min: 25, break_min: 5, long_break_min: 15, shortcut_show: null, shortcut_add: null,
   });
   route = $state.raw<Route>({ view: 'today' });
   lists = $state.raw<Lists>({ inbox_open: 0, projects: [], folders: [], sections: [], tags: [] });
@@ -71,6 +71,8 @@ class App {
   palette = $state(false);
   /** The bar for new tasks is open. */
   adding = $state(false);
+  /** What was shared from another app, for the bar to begin with. */
+  shared = $state.raw<string | null>(null);
   /** All the screens, projects and tags, on a phone. */
   more = $state(false);
   /** What a finger wants for a task: its menu, or another day. */
@@ -533,11 +535,15 @@ class App {
   }
 
   async #takeTarget() {
-    const target = await rpc<{ view?: string; id?: string; task?: string; add?: boolean } | null>('take_target').catch(() => null);
+    const target = await rpc<{ view?: string; id?: string; task?: string; add?: boolean; text?: string; notes?: string } | null>('take_target').catch(() => null);
     if (!target) return;
     if (target.view) this.go({ view: target.view, id: target.id } as Route);
     if (target.task) this.open(target.task);
-    if (target.add) this.adding = true;
+    if (!target.add) return;
+    // Not for today: what comes from elsewhere is looked at later.
+    if (target.text) this.addBase = target.notes ? { notes: target.notes } : {};
+    this.shared = target.text ?? null;
+    this.adding = true;
   }
 }
 

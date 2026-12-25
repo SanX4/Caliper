@@ -10,6 +10,7 @@ use crate::service::Service;
 use crate::window;
 use caliper_protocol::product::{ID, NAME};
 use caliper_protocol::Actor;
+use caliper_shell::glance::Glance;
 use serde_json::json;
 use std::cell::RefCell;
 use std::ptr::{null, null_mut};
@@ -44,11 +45,7 @@ const WM_MOUSELEAVE: u32 = 0x02A3;
 /// What it shows, put together by the service.
 #[derive(Clone, PartialEq)]
 pub struct View {
-    /// None: there is nothing left to do.
-    pub task: Option<String>,
-    pub title: String,
-    pub note: String,
-    pub running: bool,
+    pub glance: Glance,
     pub rtl: bool,
     pub dark: bool,
 }
@@ -268,11 +265,11 @@ fn click(part: Part) {
     let Some(view) = STATE.with(|s| s.borrow().as_ref().map(|s| s.view.clone())) else { return };
     let Some(app) = APP.get() else { return };
     let service = app.state::<Arc<Service>>().inner().clone();
-    let (method, params) = match (part, view.task) {
+    let (method, params) = match (part, view.glance.task) {
         (_, None) => return service.go(json!({ "add": true })),
         (Part::Text, Some(id)) => ("open_app", json!({ "task": id })),
         (Part::Check, Some(id)) => ("update_tasks", json!({ "tasks": [{ "id": id, "done": true }] })),
-        (Part::Play, Some(_)) if view.running => ("timer", json!({ "action": "stop" })),
+        (Part::Play, Some(_)) if view.glance.running => ("timer", json!({ "action": "stop" })),
         (Part::Play, Some(id)) => ("timer", json!({ "action": "start", "task": id })),
     };
     std::thread::spawn(move || service.handle(method, params, &Actor::user(), None));
@@ -444,35 +441,35 @@ unsafe fn draw(dc: HDC, width: i32, height: i32, dpi: i32, view: &View, hover: O
     };
     unsafe { SetBkMode(dc, TRANSPARENT as i32) };
     fill(RECT { left: 0, top: 0, right: width, bottom: height }, card);
-    if view.running {
+    if view.glance.running {
         fill(span(0, scale(3), 0, height), tone("running"));
     }
     let button = scale(BUTTON);
     let (check, play) = (span(0, button, 0, height), span(width - button, width, 0, height));
     for (part, r) in [(Part::Check, check), (Part::Play, play)] {
-        if hover == Some(part) && view.task.is_some() {
+        if hover == Some(part) && view.glance.task.is_some() {
             let inset = (height - scale(36)) / 2;
             let middle = (r.left + r.right) / 2;
             let half = scale(18);
             fill(RECT { left: middle - half, right: middle + half, top: inset, bottom: height - inset }, tone("hover"));
         }
     }
-    if view.task.is_some() {
+    if view.glance.task.is_some() {
         // The box of the app, which gets its tick, and the usual two for the timer.
         let tick = if hover == Some(Part::Check) { "\u{e73a}" } else { "\u{e739}" };
         text(tick, check, tone("text-2"), (icons(dc), 18, 400), DT_CENTER);
-        let (glyph, color) = if view.running { ("\u{f8ae}", "running") } else { ("\u{f5b0}", "brand") };
+        let (glyph, color) = if view.glance.running { ("\u{f8ae}", "running") } else { ("\u{f5b0}", "brand") };
         text(glyph, play, tone(color), (icons(dc), 18, 400), DT_CENTER);
     }
     let side = if view.rtl { DT_RIGHT } else { DT_LEFT } | DT_END_ELLIPSIS;
     let reading = |t: &str| if is_rtl(t) { DT_RTLREADING } else { 0 };
-    let (from, to) = if view.task.is_some() { (button, width - button) } else { (scale(16), width - scale(16)) };
+    let (from, to) = if view.glance.task.is_some() { (button, width - button) } else { (scale(16), width - scale(16)) };
     let middle = height / 2;
-    let title_bottom = if view.note.is_empty() { height } else { middle + scale(1) };
-    let title_top = if view.note.is_empty() { 0 } else { scale(9) };
-    text(&view.title, span(from, to, title_top, title_bottom), tone("text"), ("Segoe UI", 14, 600), side | reading(&view.title));
-    if !view.note.is_empty() {
-        text(&view.note, span(from, to, middle, height - scale(8)), tone("text-2"), ("Segoe UI", 12, 400), side | reading(&view.note));
+    let title_bottom = if view.glance.note.is_empty() { height } else { middle + scale(1) };
+    let title_top = if view.glance.note.is_empty() { 0 } else { scale(9) };
+    text(&view.glance.title, span(from, to, title_top, title_bottom), tone("text"), ("Segoe UI", 14, 600), side | reading(&view.glance.title));
+    if !view.glance.note.is_empty() {
+        text(&view.glance.note, span(from, to, middle, height - scale(8)), tone("text-2"), ("Segoe UI", 12, 400), side | reading(&view.glance.note));
     }
 }
 
