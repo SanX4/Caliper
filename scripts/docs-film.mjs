@@ -71,9 +71,7 @@ export async function film({ app, id, VIEW, s, asAi }) {
   await asAi('add_tasks', ({ tasks: [{ title: 'Book the train to Hamburg', due: 'today 11:00', estimate_min: 15 }, { title: 'Send the invoice', project: 'Website', due: 'today', estimate_min: 10 }] }));
   await sleep(2100);
   await view(VIEW.planner);
-  await view(VIEW.calendar, 500);
-  await app.js(`(() => { const h = document.querySelector('.hours'); h.scrollTo({ top: h.scrollHeight * 8 / 24, behavior: 'smooth' }); })()`);
-  await sleep(1200);
+  await view(VIEW.calendar);
   await press('.bar .tabs button:nth-of-type(3)');
   await sleep(1200);
   await view(VIEW.boards, 900);
