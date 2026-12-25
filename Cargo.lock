@@ -215,7 +215,7 @@ dependencies = [
 
 [[package]]
 name = "caliper"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "caliper-core",
  "caliper-protocol",
@@ -229,7 +229,7 @@ dependencies = [
 
 [[package]]
 name = "caliper-cli"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "caliper-protocol",
  "serde_json",
@@ -238,7 +238,7 @@ dependencies = [
 
 [[package]]
 name = "caliper-core"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "caliper-protocol",
  "chrono",
@@ -249,7 +249,7 @@ dependencies = [
 
 [[package]]
 name = "caliper-protocol"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "serde",
  "serde_json",
