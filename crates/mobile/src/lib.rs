@@ -17,7 +17,7 @@ fn store() -> MutexGuard<'static, Option<Store>> {
     STORE.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-fn open(dir: &str, persian: bool) -> Result<(), ApiError> {
+pub fn open(dir: &str, persian: bool) -> Result<(), ApiError> {
     let mut place = store();
     if place.is_some() {
         return Ok(());
@@ -32,7 +32,7 @@ fn open(dir: &str, persian: bool) -> Result<(), ApiError> {
 }
 
 /// The answer and, if something has changed, what to tell the screens.
-fn call(method: &str, params: &str) -> Result<(Value, Option<Value>), ApiError> {
+pub fn call(method: &str, params: &str) -> Result<(Value, Option<Value>), ApiError> {
     let mut place = store();
     let store = place.as_mut().ok_or_else(|| ApiError::new("closed", "The database is not open."))?;
     if method == "take_recovered" {

@@ -14,6 +14,8 @@
   // A button that opens a small list of choices. Uses the browser's popover,
   // which is drawn above everything and closes by itself.
   import { flushSync, type Snippet } from 'svelte';
+  import { onPhone } from '../lib/host';
+  import { sheet } from '../lib/layers.svelte';
   import { spring } from '../lib/motion';
   import Icon from './Icon.svelte';
 
@@ -52,7 +54,7 @@
 
   const close = () => {
     panel.hidePopover();
-    (button ?? before)?.focus();
+    if (!onPhone) (button ?? before)?.focus();
   };
 
   /** Opens it where the pointer is, as for a right click. */
@@ -66,15 +68,26 @@
   /** Its place is known before it is seen for the first time. */
   function show() {
     clearTimeout(emptying);
+    if (onPhone) before = document.activeElement as HTMLElement;
     onopen?.();
     flushSync(() => (filled = true));
     panel.showPopover({ source: point ? undefined : button });
+    if (onPhone) {
+      // The keyboard goes, and what is behind takes no touch.
+      before?.blur();
+      window.addEventListener('click', outside, true);
+      return;
+    }
     place();
     const first = ['input', '.item', 'button'].map((x) => panel.querySelector<HTMLElement>(x)).find((x) => x);
     first?.focus({ preventScroll: true });
   }
 
+  const outside = (e: Event) => panel.contains(e.target as Node) || (e.preventDefault(), e.stopPropagation());
+
   function place() {
+    // A sheet has its place, see styles/phone.css.
+    if (onPhone) return;
     const { offsetWidth: w, offsetHeight: h } = panel;
     const rtl = document.documentElement.dir === 'rtl';
     const b = point ? new DOMRect(point.x, point.y) : button!.getBoundingClientRect();
@@ -94,7 +107,13 @@
 
   function toggled(e: ToggleEvent) {
     open = e.newState === 'open';
-    if (!open) emptying = window.setTimeout(() => (filled = false), spring('open').duration && 160);
+    if (open) return;
+    emptying = window.setTimeout(() => (filled = false), spring('open').duration && (onPhone ? 240 : 160));
+    if (!onPhone) return;
+    // Later than the click that closed it.
+    setTimeout(() => window.removeEventListener('click', outside, true), 50);
+    // Whoever was writing goes on with it.
+    if (before?.matches('input, textarea') && before.isConnected) before.focus();
   }
 
   function keys(e: KeyboardEvent) {
@@ -140,6 +159,7 @@
   aria-label={label}
   tabindex="-1"
   ontoggle={toggled}
+  {@attach sheet(() => panel.hidePopover())}
   onkeydown={(e) => {
     e.stopPropagation();
     keys(e);
@@ -155,7 +175,7 @@
         {#if item === 'line'}
           <hr />
         {:else if 'heading' in item}
-          <p class="heading">{item.heading}</p>
+          <p class="heading own-dir">{item.heading}</p>
         {:else if 'tiles' in item}
           <div class="tiles" role="group" aria-label={item.label}>
             {#each item.tiles as tile (tile.label)}
@@ -282,6 +302,23 @@
     font: inherit;
     font-size: var(--size-1);
     color: var(--text-2);
+  }
+  :global([data-phone]) .panel .item {
+    height: 52px;
+    gap: var(--space-4);
+    padding: 0 var(--space-4);
+  }
+  :global([data-phone]) kbd {
+    display: none;
+  }
+  :global([data-phone]) .tile {
+    min-height: 60px;
+  }
+  :global([data-phone]) .heading {
+    overflow: hidden;
+    padding: var(--space-1) var(--space-5) var(--space-3);
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .heading {
     padding: var(--space-2) var(--space-4) 2px;

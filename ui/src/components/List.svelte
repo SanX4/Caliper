@@ -6,7 +6,9 @@
   import { pull } from '../lib/drag';
   import { finish } from '../lib/finish';
   import { flow, putDown } from '../lib/flow.svelte';
+  import { onPhone } from '../lib/host';
   import { sectionMenu } from '../lib/places';
+  import { swallowClick } from '../lib/touch';
   import { clockTime, dayText, duration, locale, num, t, when, type Key } from '../lib/i18n.svelte';
   import Icon from './Icon.svelte';
   import Menu from './Menu.svelte';
@@ -53,7 +55,7 @@
 
   // Dragging. The row follows the pointer and the others make room; the order
   // is only changed, once, when it is dropped.
-  const ROW = 55;
+  const ROW = onPhone ? 65 : 55;
   let drag = $state<{ id: string; group: string; from: number; to: number; dy: number } | null>(null);
   const dragging = $derived(!!drag);
 
@@ -69,10 +71,9 @@
     },
   );
 
-  function grab(e: PointerEvent, group: Group, id: string, from: number) {
+  function grab(e: PointerEvent, el: HTMLElement, group: Group, id: string, from: number) {
     if (e.button !== 0 || (e.target as Element).closest('button')) return;
     const startY = e.clientY;
-    const el = e.currentTarget as HTMLElement;
     const { tasks } = group;
     const last = tasks.length - 1;
     const page = el.closest('.scroll')!;
@@ -92,7 +93,8 @@
     const moved = (m: PointerEvent) => {
       y = m.clientY;
       if (!drag) {
-        if (Math.abs(y - startY) < 5) return;
+        // A finger has lifted it before it moves.
+        if (m !== e && Math.abs(y - startY) < 5) return;
         el.setPointerCapture(e.pointerId);
         page.addEventListener('scroll', follow);
         frame = requestAnimationFrame(scroll);
@@ -108,11 +110,7 @@
       cancelAnimationFrame(frame);
       if (!drag) return;
       const { to } = drag;
-      // The click that ends a drag must not open the task.
-      // It does not always come, and the next real one must get through.
-      const swallow = (c: Event) => c.stopPropagation();
-      window.addEventListener('click', swallow, { capture: true, once: true });
-      setTimeout(() => window.removeEventListener('click', swallow, true), 50);
+      swallowClick();
       const others = tasks.filter((x) => x.id !== id);
       const stays = u.type !== 'pointerup' || to === from;
       putDown(id, el.closest('li')!.getBoundingClientRect(), () => {
@@ -126,6 +124,7 @@
     window.addEventListener('pointerup', stop);
     window.addEventListener('pointercancel', stop);
     window.addEventListener('keydown', cancel, true);
+    if (onPhone) moved(e);
   }
 
   const place = (group: Group, id: string, others: Task[], to: number) =>
@@ -190,7 +189,7 @@
         {/if}
         {#if !folded(g)}
           {#if g.sort}
-            <Rows tasks={g.tasks} held={drag?.group === g.key ? drag.id : null} ongrab={(e, id, i) => grab(e, g, id, i)} offset={(i, id) => shiftOf(g.key, i, id)} />
+            <Rows tasks={g.tasks} held={drag?.group === g.key ? drag.id : null} ongrab={(e, el, id, i) => grab(e, el, g, id, i)} offset={(i, id) => shiftOf(g.key, i, id)} />
           {:else}<Rows tasks={g.tasks} />{/if}
         {/if}
       </section>

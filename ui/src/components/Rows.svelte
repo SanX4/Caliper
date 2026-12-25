@@ -11,7 +11,7 @@
     tasks: Task[];
     /** The row being dragged. */
     held?: string | null;
-    ongrab?: (e: PointerEvent, id: string, index: number) => void;
+    ongrab?: (e: PointerEvent, row: HTMLElement, id: string, index: number) => void;
     offset?: (index: number, id: string) => string | undefined;
   } = $props();
 
@@ -22,7 +22,7 @@
 <ul class={{ long: tasks.length > LONG, dragging: held }}>
   {#each tasks as task, i (task.id)}
     <li data-flow={task.id} class={{ held: held === task.id }} style:transform={offset?.(i, task.id)}>
-      <TaskRow {task} ongrab={ongrab && ((e) => ongrab(e, task.id, i))} />
+      <TaskRow {task} ongrab={ongrab && ((e, row) => ongrab(e, row, task.id, i))} />
     </li>
   {/each}
 </ul>
@@ -35,14 +35,14 @@
   li {
     position: relative;
     contain: layout style;
-    height: 55px;
+    height: calc(var(--row) + 1px);
     padding-top: 1px;
     background: linear-gradient(var(--line), var(--line)) center top / calc(100% - 2 * var(--bleed)) 1px no-repeat;
   }
   /* Rows far out of view cost nothing. */
   .long li {
     content-visibility: auto;
-    contain-intrinsic-height: 55px;
+    contain-intrinsic-height: calc(var(--row) + 1px);
   }
   .dragging li {
     transition: transform var(--time-open) var(--spring-open);

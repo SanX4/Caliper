@@ -1,7 +1,9 @@
 <script module lang="ts">
+  import { onPhone } from '../lib/host';
+
   type Mode = 'day' | 'week' | 'month';
   /** Stays when the screen is left. */
-  const place = $state<{ mode: Mode; day: string }>({ mode: 'week', day: '' });
+  const place = $state<{ mode: Mode; day: string }>({ mode: onPhone ? 'day' : 'week', day: '' });
 </script>
 
 <script lang="ts">
@@ -13,6 +15,7 @@
   import { addDays, clockTime, dayNumber, locale, longDay, monthTitle, num, parseDay, parts, spanTitle, t, timeOf, weekdayShort, type Key } from '../lib/i18n.svelte';
   import { live } from '../lib/live.svelte';
   import { taskMenu } from '../lib/taskMenu';
+  import { push, swallowClick } from '../lib/touch';
   import { turnPart } from '../lib/turnPage';
   import Icon from './Icon.svelte';
   import Menu from './Menu.svelte';
@@ -118,10 +121,7 @@
       grip.removeEventListener('pointercancel', stop);
       if (stretching && u.type === 'pointerup') change(b.task!, { estimate_min: stretching.length });
       stretching = null;
-      // The click that ends it must not open the task.
-      const swallow = (c: Event) => c.stopPropagation();
-      window.addEventListener('click', swallow, { capture: true, once: true });
-      setTimeout(() => window.removeEventListener('click', swallow, true), 50);
+      swallowClick();
     };
     grip.addEventListener('pointermove', move);
     grip.addEventListener('pointerup', stop);
@@ -148,6 +148,12 @@
     const first = addDays(at, 1 - parts(at).day);
     const next = addDays(first, by > 0 ? 31 : -1);
     show('month', addDays(next, 1 - parts(next).day));
+  }
+
+  /** A finger turns to what comes before or after. */
+  function swipe(e: PointerEvent) {
+    const on = document.documentElement.dir === 'rtl' ? 1 : -1;
+    if (onPhone && sheet) push(e, sheet, { far: 56, replaced: true, done: (way) => turn(way * on) });
   }
 
   let now = $state(new Date());
@@ -211,8 +217,18 @@
     <Segments fill={tight.bar} label={t('calendar.view')} options={ORDER.map((m) => [m, t(`calendar.${m}` as Key)])} value={place.mode} onchange={(m) => show(m, place.day)} />
   </div>
 
+  {#if onPhone && place.mode === 'day'}
+    <!-- The week the day is in, to go from one to another. -->
+    <div class="days">
+      {#each Array.from({ length: 7 }, (_, i) => addDays(weekStart(at), i)) as day (day)}
+        <button type="button" class={['press', { today: day === app.today.day }]} aria-label={longDay(day)} aria-pressed={day === at} onclick={() => show('day', day)}>{weekdayShort(day, true)}<b>{dayNumber(day)}</b></button>
+      {/each}
+    </div>
+  {/if}
+
   <div class="stage">
-    <div class="sheet" bind:this={sheet}>
+    <!-- svelte-ignore a11y_no_static_element_interactions -->
+    <div class="sheet" bind:this={sheet} onpointerdown={swipe}>
       {#if place.mode === 'month'}
         <div class="month">
           {#each days.slice(0, 7) as day (day)}<span class="name" data-slides>{weekdayShort(day, tight.names)}</span>{/each}
@@ -230,7 +246,7 @@
             <span class="fold">{#if whole && extra}<button type="button" class="icon-button" aria-label={t('calendar.fewer')} title={t('calendar.fewer')} onclick={() => (whole = false)}><Icon name="down" size={18} /></button>{/if}</span>
             {#each days as day (day)}
               <div class={['head', { today: day === app.today.day }]} data-drop={day} data-slides>
-                <button type="button" class="press" onclick={() => show('day', day)}>{weekdayShort(day, tight.names)} <b>{dayNumber(day)}</b></button>
+                <button type="button" class="press name-of-day" onclick={() => show('day', day)}>{weekdayShort(day, tight.names)} <b>{dayNumber(day)}</b></button>
                 {#each upTo(deadlines(day), over(day) ? 3 : 4) as x (x.id)}<button type="button" class="chip deadline" data-flow={`due ${x.id}`} title={t('task.deadline')} onclick={() => app.open(x.id)}><Icon name="flag" size={12} /><span class="cut own-dir">{x.title}</span></button>{/each}
                 {#each upTo(allDay(day), (over(day) ? 3 : 4) - deadlines(day).length) as x (isTask(x) ? x.id : x.repeat_id)}{@render chip(x)}{/each}
                 {#if over(day)}<button type="button" class="more press" data-flow={`more ${day}`} onclick={() => (whole = true)}>{#if tight.bar}<bdi dir="ltr">+{num(over(day))}</bdi>{:else}{t('calendar.more', { n: over(day) })}{/if}</button>{/if}
@@ -564,5 +580,95 @@
   }
   .more:hover {
     color: var(--text-strong);
+  }
+  .days {
+    flex: none;
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    padding: 0 var(--space-2) var(--space-2);
+  }
+  .days button {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-1);
+    padding: var(--space-1) 0;
+    border-radius: var(--radius-l);
+    font-size: var(--size-1);
+    line-height: var(--high-1);
+    color: var(--text-2);
+  }
+  .days b {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    font-size: var(--size-2);
+    font-weight: 500;
+    color: var(--text);
+    transition:
+      background-color var(--smooth) var(--ease),
+      color var(--smooth) var(--ease);
+  }
+  .days .today b {
+    font-weight: 700;
+    color: var(--brand-text);
+  }
+  .days [aria-pressed='true'] b {
+    background: var(--primary);
+    color: var(--on-primary);
+  }
+  :global([data-phone]) {
+    .bar {
+      gap: 0;
+      padding-bottom: var(--space-2);
+      padding-inline: var(--space-4) var(--space-2);
+    }
+    .title {
+      order: -1;
+      flex: 1 1 100px;
+      padding: 0;
+    }
+    .bar > .button {
+      height: 36px;
+      padding-inline: var(--space-3);
+      border-radius: 18px;
+    }
+    .bar > :global(.tabs) {
+      margin-top: var(--space-1);
+      margin-inline: 0 var(--space-2);
+    }
+    .hours,
+    .month {
+      touch-action: pan-y;
+    }
+    .top:not(:has(.head + .head)) .name-of-day {
+      display: none;
+    }
+    .block {
+      padding: 2px 8px;
+    }
+    /* Large enough for a finger, and seen. */
+    .hours:not(:has(.head + .head)) .grip {
+      height: 16px;
+      touch-action: none;
+    }
+    .hours:not(:has(.head + .head)) .grip::after {
+      content: '';
+      position: absolute;
+      bottom: 4px;
+      left: calc(50% - 12px);
+      width: 24px;
+      height: 3px;
+      border-radius: 2px;
+      background: var(--thumb);
+    }
+    .hours:has(.head + .head) .grip {
+      display: none;
+    }
+    .hours:not(:has(.head + .head)) .chip {
+      height: 32px;
+      line-height: 32px;
+    }
   }
 </style>

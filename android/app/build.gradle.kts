@@ -101,7 +101,7 @@ abstract class BuildScreens @Inject constructor(private val exec: ExecOperations
         val out = assets.get().asFile.resolve("ui")
         exec.exec {
             workingDir(source)
-            commandLine("node", "node_modules/vite/bin/vite.js", "build", "--outDir", out.path, "--emptyOutDir")
+            commandLine("node", "node_modules/vite/bin/vite.js", "build", "--outDir", out.path, "--emptyOutDir", "--mode", "phone")
         }
     }
 }

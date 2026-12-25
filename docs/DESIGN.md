@@ -45,6 +45,21 @@ itself.
 Places with the class `stage` cut off what moves in them. `@property` names such as `--left` are
 registered as lengths: do not use them for percentages.
 
+## On a phone
+
+The Android app shows the same screens. What differs is in `ui/src/styles/phone.css` and behind
+`onPhone` or `[data-phone]`, so Windows never sees it.
+
+- Whatever comes over the page comes up from the lower edge and can be pulled down again:
+  `Sheet.svelte`, and every dialog and menu.
+- `Dock.svelte` is the way around. The sidebar is the sheet behind its last button.
+- A finger that rests lifts a thing, and shows its menu when it is let go in the same place. Pushed
+  to the side, a task is done or gets another day. See `lib/touch.ts`.
+- Android's way back goes through what is open, one by one: `lib/layers.svelte.ts`.
+- What is pressed is at least 44 px high. Nothing depends on hovering: the build turns `:hover` into
+  `:active`.
+- `node scripts/phone-check.mjs` checks all this without a phone.
+
 ## Words
 
 Short, plain and friendly. A message says what happened and offers the way back. Persian is written

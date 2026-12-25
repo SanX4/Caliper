@@ -45,8 +45,8 @@ export async function listen<T>(event: string, heard: (payload: T) => void): Pro
   else await hear<T>(event, (e) => heard(e.payload));
 }
 
-/** Android draws its bars and the keyboard over the page, which has to leave
-    room for them. */
+/** Android draws its bars over the page, which has to leave room for them. The
+    keyboard is in layers.svelte.ts. */
 if (port) {
   document.documentElement.dataset.phone = '';
   void listen<Record<string, number>>('insets', (sides) => {

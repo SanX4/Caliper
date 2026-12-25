@@ -47,6 +47,7 @@
   "task.delete": "Delete",
   "task.more": "More",
   "task.open": "Open details",
+  "task.select": "Select",
   "task.moveToday": "Move to today",
   "task.moveTomorrow": "Move to tomorrow",
   "task.subtasks": "Subtasks",

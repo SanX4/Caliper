@@ -1,7 +1,9 @@
 <script lang="ts">
-  import type { Component } from 'svelte';
+  import { onMount, type Component } from 'svelte';
   import { app } from './lib/app.svelte';
   import { flow } from './lib/flow.svelte';
+  import { onPhone } from './lib/host';
+  import { lay } from './lib/layers.svelte';
   import { t, tn } from './lib/i18n.svelte';
   import { aside } from './lib/motion';
   import { FULL } from './lib/places';
@@ -13,6 +15,7 @@
   import Focus from './components/Focus.svelte';
   import Habits from './components/Habits.svelte';
   import Header from './components/Header.svelte';
+  import Dock from './components/Dock.svelte';
   import Edit from './components/Edit.svelte';
   import Icon from './components/Icon.svelte';
   import List from './components/List.svelte';
@@ -21,8 +24,10 @@
   import Planner from './components/Planner.svelte';
   import QuickAdd from './components/QuickAdd.svelte';
   import Settings from './components/Settings.svelte';
+  import Sheet from './components/Sheet.svelte';
   import Sidebar from './components/Sidebar.svelte';
   import Stats from './components/Stats.svelte';
+  import TaskSheets from './components/TaskSheets.svelte';
   import Toasts from './components/Toasts.svelte';
 
   const PAGES: Record<string, Component> = {
@@ -43,6 +48,23 @@
   const open = $derived(app.sidebar);
   let main = $state<HTMLElement>();
   flow(() => main, '.bulk', () => void app.selected.size, 24);
+
+  if (onPhone) {
+    // The way back leads to today, and before that out of a selection.
+    const view = () => document.querySelector<HTMLElement>('.view');
+    $effect(() => {
+      if (app.route.view !== 'today') return lay({ el: view, page: true, close: () => app.go({ view: 'today' }) });
+    });
+    const selecting = $derived(app.selected.size > 0);
+    $effect(() => {
+      if (selecting) return lay({ close: () => (app.selected = new Set()) });
+    });
+    onMount(() => {
+      document.querySelector('.scroll')!.scrollTop = app.top;
+    });
+  }
+  /** A sheet lies over the page. */
+  const covered = $derived(onPhone && (app.more || !!app.openId));
 
   function step(by: number, extend: boolean) {
     const list = app.visible;
@@ -123,11 +145,11 @@
   onpointerover={whole} oncontextmenu={(e) => !(e.target as Element).closest('input, textarea') && e.preventDefault()} />
 
 <div class={['app', { open }]}>
-  <aside class="side" inert={!open}><Sidebar /></aside>
+  {#if !onPhone}<aside class="side" inert={!open}><Sidebar /></aside>{/if}
   <!-- Only seen where the sidebar covers the page. -->
   <button type="button" class="scrim" tabindex="-1" aria-label={t('sidebar.toggle')} onclick={() => app.toggleSidebar()}></button>
 
-  <main bind:this={main}>
+  <main bind:this={main} inert={covered}>
     <Header />
     <div class="view">
       <div class={['scroll', { full: FULL.has(app.route.view) }]}>
@@ -154,16 +176,23 @@
         <button type="button" class="icon-button" aria-label={t('selected.clear')} title={t('selected.clear')} onclick={() => (app.selected = new Set())}><Icon name="close" /></button>
       </div>
     {/if}
-    <Toasts />
+    {#if onPhone}<Dock />{:else}<Toasts />{/if}
   </main>
 
-  {#if app.openId}
+  {#if onPhone}
+    <Toasts />
+    <Sheet open={app.more} label={t('task.more')} onclose={() => (app.more = false)}><Sidebar /></Sheet>
+    <Sheet open={!!app.openId && !!app.details} label={app.details?.title ?? ''} onclose={() => app.close()}>
+      {#if app.details}{#key app.details.id}<Details />{/key}{/if}
+    </Sheet>
+  {:else if app.openId}
     <aside class="details" transition:aside onintrostart={(e) => e.currentTarget.classList.remove('gone')} onoutrostart={(e) => e.currentTarget.classList.add('gone')}>
       {#if app.details}{#key app.details.id}<Details />{/key}{/if}
     </aside>
   {/if}
 </div>
 
+{#if onPhone}<TaskSheets />{/if}
 <QuickAdd />
 <Edit />
 <Palette onadd={() => (app.adding = true)} />
@@ -290,6 +319,9 @@
     margin-inline-end: var(--space-3);
   }
 
+  :global([data-phone]) .bulk {
+    bottom: calc(var(--dock) + var(--space-3));
+  }
   @media (max-width: 1000px) {
     .details {
       position: absolute;

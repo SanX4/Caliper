@@ -195,4 +195,18 @@
     font-weight: 600;
     box-shadow: none;
   }
+  :global([data-phone]) {
+    .picker {
+      width: auto;
+      padding: 0 var(--space-3) var(--space-2);
+      touch-action: pan-y;
+    }
+    .grid button {
+      height: 44px;
+    }
+    .grid button span {
+      width: 40px;
+      height: 40px;
+    }
+  }
 </style>

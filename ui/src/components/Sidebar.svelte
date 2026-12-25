@@ -1,6 +1,7 @@
 <script lang="ts">
   import { app, type Route } from '../lib/app.svelte';
   import { folderMenu, projectMenu, tagMenu } from '../lib/places';
+  import { onPhone } from '../lib/host';
   import type { Folder, Item } from '../lib/api';
   import { flow } from '../lib/flow.svelte';
   import { locale, num, t } from '../lib/i18n.svelte';
@@ -88,16 +89,16 @@
 {/snippet}
 
 <nav>
-  <button type="button" class="collapse press" aria-label={t('sidebar.toggle')} title={`${t('sidebar.toggle')} (Ctrl+B)`} onclick={() => app.toggleSidebar()}><Icon name="back" /></button>
+  {#if !onPhone}<button type="button" class="collapse press" aria-label={t('sidebar.toggle')} title={`${t('sidebar.toggle')} (Ctrl+B)`} onclick={() => app.toggleSidebar()}><Icon name="back" /></button>{/if}
 
   <div class="lists" bind:this={lists}>
-    <ul>
+    <ul class="places">
       {@render link({ view: 'today' }, 'today', t('today'), app.today.tasks.length + app.today.overdue.length)}
       {@render link({ view: 'inbox' }, 'inbox', t('inbox'), app.lists.inbox_open)}
       {@render link({ view: 'upcoming' }, 'upcoming', t('upcoming'))}
     </ul>
     <hr />
-    <ul>
+    <ul class="places">
       {#each ['planner', 'calendar', 'boards', 'habits', 'notes', 'stats'] as const as view (view)}{@render link({ view }, view, t(view))}{/each}
     </ul>
     <hr />
@@ -272,6 +273,66 @@
     text-align: center;
     font-size: var(--size-1);
     color: var(--text-2);
+  }
+  /* On a phone it is a sheet, with the screens next to each other. */
+  :global([data-phone]) {
+    nav {
+      width: 100%;
+      height: auto;
+      min-height: 0;
+      background: none;
+      border: 0;
+    }
+    .lists {
+      padding-inline: var(--space-3);
+    }
+    .places {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-2);
+    }
+    .places + hr {
+      margin: 0;
+      padding-top: var(--space-2);
+      border: 0;
+    }
+    .places:last-of-type + hr {
+      padding-top: var(--space-3);
+    }
+    .places .link {
+      flex-direction: column;
+      justify-content: center;
+      gap: var(--space-1);
+      height: 72px;
+      padding-inline: var(--space-1);
+      border-radius: var(--radius-l);
+      background: var(--field);
+      font-size: var(--size-1);
+      line-height: var(--high-1);
+    }
+    .places .icon {
+      margin: 0;
+    }
+    .places .count {
+      position: absolute;
+      top: 6px;
+      inset-inline-end: 10px;
+      min-width: 0;
+      margin: 0;
+    }
+    .link {
+      height: 48px;
+    }
+    .bottom {
+      display: flex;
+    }
+    .bottom .link {
+      padding-inline: var(--space-2);
+      justify-content: center;
+    }
+    .bottom .icon {
+      margin-inline-end: var(--space-2);
+    }
   }
   .bottom {
     padding: var(--space-2);

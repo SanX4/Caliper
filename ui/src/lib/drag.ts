@@ -2,6 +2,7 @@
 // take cards have a `data-drop`, and the one below the pointer lights up. Let
 // go, it settles where it belongs now.
 import { putDown } from './flow.svelte';
+import { hold, swallowClick } from './touch';
 
 const START = 5;
 /** So close to an edge, the list below scrolls. */
@@ -33,6 +34,11 @@ function slot(place: HTMLElement, y: number) {
 export function carry(e: PointerEvent, dropped: (d: Drop) => void) {
   if (e.button !== 0 || (e.target as Element).closest('button, input, textarea')) return;
   const card = e.currentTarget as HTMLElement;
+  if (e.pointerType === 'touch') hold(e, card, () => lift(e, card, dropped));
+  else lift(e, card, dropped);
+}
+
+function lift(e: PointerEvent, card: HTMLElement, dropped: (d: Drop) => void) {
   const from = card.getBoundingClientRect();
   let ghost: HTMLElement | null = null;
   let over: HTMLElement | null = null;
@@ -60,7 +66,7 @@ export function carry(e: PointerEvent, dropped: (d: Drop) => void) {
   const move = (m: PointerEvent) => {
     last = { x: m.clientX, y: m.clientY };
     if (!ghost) {
-      if (Math.hypot(m.clientX - e.clientX, m.clientY - e.clientY) < START) return;
+      if (m !== e && Math.hypot(m.clientX - e.clientX, m.clientY - e.clientY) < START) return;
       ghost = card.cloneNode(true) as HTMLElement;
       ghost.classList.add('ghost');
       // Whatever side it hung from in its place, it hangs from these now.
@@ -92,10 +98,7 @@ export function carry(e: PointerEvent, dropped: (d: Drop) => void) {
     card.classList.remove('carried');
     const to = over;
     light(null);
-    // The click that ends it must not open the task. It does not always come.
-    const swallow = (c: Event) => c.stopPropagation();
-    window.addEventListener('click', swallow, { capture: true, once: true });
-    setTimeout(() => window.removeEventListener('click', swallow, true), 50);
+    swallowClick();
     putDown(card.dataset.flow!, box, () => {
       if (u && to) dropped({ to, x: u.clientX, y: u.clientY, top: from.top + u.clientY - e.clientY, before, after });
     });
@@ -110,4 +113,6 @@ export function carry(e: PointerEvent, dropped: (d: Drop) => void) {
   window.addEventListener('pointerup', end);
   window.addEventListener('pointercancel', cancel);
   window.addEventListener('keydown', key, true);
+  // A finger has it already.
+  if (e.pointerType === 'touch') move(e);
 }

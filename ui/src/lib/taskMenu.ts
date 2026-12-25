@@ -3,6 +3,7 @@ import type { IconName } from '../components/Icon.svelte';
 import type { MenuItem, Tile } from '../components/Menu.svelte';
 import type { Priority, Task } from './api';
 import { app } from './app.svelte';
+import { onPhone } from './host';
 import { addDays, t, type Key } from './i18n.svelte';
 
 /** `several`: all the tasks a command is for, when more are selected. */
@@ -42,6 +43,7 @@ export function taskMenu(task: Task, several: Task[] = [task]): MenuItem[] {
     { label: t(active ? 'task.stop' : 'task.start'), icon: active ? 'pause' : 'play', hint: 'T', run: () => app.toggleTimer(task.id) },
     { label: t(done ? 'task.reopen' : 'task.complete'), icon: 'check', hint: t('key.space'), run: () => app.setDone(several, !done) },
     { label: t('task.open'), icon: 'panel', hint: 'Enter', run: () => app.open(task.id) },
+    ...(onPhone && app.listing ? [{ label: t('task.select'), icon: 'subtasks' as const, run: () => app.pick(task.id, 'toggle') }] : []),
     ...(app.route.view === 'project' && !task.parent_id && !done
       ? [
           'line' as const,

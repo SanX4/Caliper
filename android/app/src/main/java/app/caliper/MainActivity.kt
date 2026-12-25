@@ -1,12 +1,16 @@
 package app.caliper
 
+import android.os.Build
 import android.os.Bundle
 import android.os.Process
 import android.util.Log
+import android.view.HapticFeedbackConstants
 import android.view.ViewTreeObserver
 import android.webkit.WebView
 import android.widget.FrameLayout
+import androidx.activity.BackEventCompat
 import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.core.view.ViewCompat
@@ -22,8 +26,21 @@ class MainActivity : ComponentActivity(), Page.Shell {
         app still has to do then, Android starts it for. */
     private val leave = Runnable { Core.worker.execute { Process.killProcess(Process.myPid()) } }
 
+    /** On while something in the page is there to go back from. The page shows
+        how far the finger is: ui/src/lib/layers.svelte.ts. */
+    private val back = object : OnBackPressedCallback(false) {
+        override fun handleOnBackProgressed(backEvent: BackEventCompat) = step("move", backEvent.progress)
+        override fun handleOnBackCancelled() = step("cancel")
+        override fun handleOnBackPressed() = step("done")
+
+        private fun step(name: String, part: Float = 0f) {
+            page?.say("back", """{"step":"$name","part":$part}""")
+        }
+    }
+
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
+        onBackPressedDispatcher.addCallback(this, back)
         enableEdgeToEdge()
         WebView.setWebContentsDebuggingEnabled(BuildConfig.TRIAL)
         frame = FrameLayout(this)
@@ -72,6 +89,7 @@ class MainActivity : ComponentActivity(), Page.Shell {
     private fun closePage() {
         val old = page ?: return
         page = null
+        back.isEnabled = false
         frame.removeView(old.view)
         old.close()
     }
@@ -90,14 +108,27 @@ class MainActivity : ComponentActivity(), Page.Shell {
                 val style = if (dark) SystemBarStyle.dark(clear) else SystemBarStyle.light(clear, clear)
                 enableEdgeToEdge(style, style)
             }
+            "layers" -> back.isEnabled = JSONObject(args).optBoolean("any")
+            "tremble" -> tremble(JSONObject(args).optString("kind"))
         }
         return "null"
     }
 
-    private fun tellInsets(insets: WindowInsetsCompat) {
-        val sides = insets.getInsets(
-            WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime(),
+    private fun tremble(kind: String) {
+        val newer = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+        val newest = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+        frame.performHapticFeedback(
+            when (kind) {
+                "lift" -> if (newest) HapticFeedbackConstants.DRAG_START else HapticFeedbackConstants.LONG_PRESS
+                "drop" -> if (newer) HapticFeedbackConstants.GESTURE_END else HapticFeedbackConstants.CLOCK_TICK
+                "done" -> if (newer) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.VIRTUAL_KEY
+                else -> if (newest) HapticFeedbackConstants.SEGMENT_TICK else HapticFeedbackConstants.CLOCK_TICK
+            },
         )
+    }
+
+    private fun tellInsets(insets: WindowInsetsCompat) {
+        val sides = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
         val px = resources.displayMetrics.density
         val json = JSONObject()
             .put("top", sides.top / px)
@@ -105,5 +136,6 @@ class MainActivity : ComponentActivity(), Page.Shell {
             .put("bottom", sides.bottom / px)
             .put("left", sides.left / px)
         page?.say("insets", json.toString(), stands = true)
+        page?.say("keyboard", "${insets.getInsets(WindowInsetsCompat.Type.ime()).bottom / px}", stands = true)
     }
 }

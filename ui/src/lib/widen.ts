@@ -1,6 +1,7 @@
 // A panel at the side opens or closes. The page has its new width at once, and
 // what stands in it glides there from where it was.
 import { tick } from 'svelte';
+import { onPhone } from './host';
 import { spring, still } from './motion';
 
 /** Each stands at the start or at the end of the page. What has `data-slides`
@@ -11,7 +12,8 @@ const PARTS = [
 ] as const;
 
 export function widen(change: () => void) {
-  if (still() || document.hidden) return change();
+  // On a phone they come over the page.
+  if (still() || document.hidden || onPhone) return change();
   const rtl = document.documentElement.dir === 'rtl';
   const look = () =>
     PARTS.flatMap(([selector, end]) =>

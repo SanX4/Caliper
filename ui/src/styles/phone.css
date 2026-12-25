@@ -1,0 +1,136 @@
+/* What is different on a phone: sizes for fingers, and what comes over the page
+   comes up from the lower edge. Colors and movements are those of tokens.css. */
+:root[data-phone] {
+  --size-1: 13px;
+  --size-2: 15px;
+  --size-3: 17px;
+  --size-4: 20px;
+  --size-5: 24px;
+  --high-1: 18px;
+  --high-2: 22px;
+  --high-3: 25px;
+  --high-4: 29px;
+  --high-5: 34px;
+  --control: 44px;
+  --row: 64px;
+  --scrollbar: 0px;
+  --dock: 64px;
+  --radius-sheet: 24px;
+  --sheet: var(--bg);
+  --leave: 220ms;
+  /* As high as it may be: the page still looks out above it. */
+  --sheet-high: calc(100% - var(--inset-top, 0px) - var(--keyboard, 0px) - 28px);
+  /* Clear of the bar for gestures, unless the keyboard is there. */
+  --sheet-end: var(--inset-bottom, 0px);
+}
+:root[data-phone][data-keyboard] {
+  --sheet-end: 0px;
+}
+:root[data-phone][data-theme='dark'] {
+  --sheet: #1f1f20;
+}
+:root[data-phone][lang='fa'] {
+  --size-1: 13px;
+  --high-1: 20px;
+  --high-2: 25px;
+  --high-3: 28px;
+  --high-4: 32px;
+  --high-5: 38px;
+}
+:root[data-phone][data-motion='less'] {
+  --leave: 0ms;
+}
+
+:root[data-phone] {
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+/* Between the bars of the phone, or above its keyboard. */
+:root[data-phone] #app {
+  padding: var(--inset-top, 0px) var(--inset-right, 0px) var(--inset-bottom, 0px) var(--inset-left, 0px);
+}
+:root[data-phone][data-typing] #app {
+  padding-bottom: var(--keyboard);
+}
+:root[data-phone] ::-webkit-scrollbar {
+  display: none;
+}
+
+/* It says that the sheet can be pulled. */
+:root[data-phone] .handle,
+:root[data-phone] :is(dialog, [popover])::before {
+  content: '';
+  flex: none;
+  display: block;
+  width: 32px;
+  height: 4px;
+  margin: 10px auto 8px;
+  border-radius: 2px;
+  background: var(--thumb);
+}
+
+:root[data-phone] :is(dialog, [popover]) {
+  position: fixed;
+  inset: auto auto var(--keyboard, 0px) max(0px, (100% - 640px) / 2);
+  width: min(100%, 640px);
+  max-width: none;
+  max-height: var(--sheet-high);
+  margin: 0;
+  padding: 0 0 var(--sheet-end);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+  background: var(--sheet);
+  box-shadow: none;
+  opacity: 1;
+  scale: 1;
+  translate: 0 100%;
+  transform-origin: bottom;
+  transition:
+    translate var(--leave) var(--ease),
+    scale var(--leave) var(--ease),
+    overlay var(--leave) allow-discrete,
+    display var(--leave) allow-discrete;
+}
+:root[data-phone] :is(dialog[open], :popover-open) {
+  translate: 0 0;
+  transition:
+    translate var(--time-open) var(--spring-open),
+    scale var(--time-open) var(--spring-open),
+    overlay var(--time-open) allow-discrete,
+    display var(--time-open) allow-discrete;
+}
+@starting-style {
+  :root[data-phone] :is(dialog[open], :popover-open) {
+    translate: 0 100%;
+  }
+}
+:root[data-phone] .panel[popover]::backdrop {
+  background: var(--scrim);
+  opacity: 0;
+  transition:
+    opacity var(--leave) var(--ease),
+    overlay var(--leave) allow-discrete,
+    display var(--leave) allow-discrete;
+}
+:root[data-phone] .panel:popover-open::backdrop {
+  opacity: 1;
+}
+@starting-style {
+  :root[data-phone] .panel:popover-open::backdrop {
+    opacity: 0;
+  }
+}
+/* It goes where the finger goes, and not after it. */
+:root[data-phone] .pulled {
+  transition: none !important;
+}
+:root[data-phone] .view {
+  transition: scale var(--time-open) var(--spring-open);
+}
+
+/* A finger scrolls over these. It lifts them by resting, see lib/touch.ts. */
+:root[data-phone] [data-flow][data-card],
+:root[data-phone] [data-block] {
+  touch-action: pan-x pan-y;
+}

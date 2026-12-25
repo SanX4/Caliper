@@ -1,9 +1,10 @@
 // What the window shows. The database is the truth: every change, whoever
 // makes it, comes back as a "changed" event, and the lists are read again.
 import { flushSync, tick } from 'svelte';
-import { invoke, listen } from './host';
+import { invoke, listen, onPhone } from './host';
 import { rpc, type ApiError, type Backup, type Change, type Focus, type Lists, type Settings, type Task, type TaskDetails, type Timer, type TodayView } from './api';
 import { addDays, dayText, locale, longDay, t, tn, when } from './i18n.svelte';
+import { tremble } from './touch';
 import { turnOver } from './turnOver';
 import { turnPage } from './turnPage';
 import { widen } from './widen';
@@ -70,6 +71,10 @@ class App {
   palette = $state(false);
   /** The bar for new tasks is open. */
   adding = $state(false);
+  /** All the screens, projects and tags, on a phone. */
+  more = $state(false);
+  /** What a finger wants for a task: its menu, or another day. */
+  asking = $state.raw<{ task: Task; what: 'menu' | 'day' } | null>(null);
   /** Set when a new task is for a certain place, such as a day of the planner. */
   addBase = $state.raw<AddBase | null>(null);
   /** Changes whenever the data may have; for screens that read their own. */
@@ -104,14 +109,35 @@ class App {
     document.addEventListener('visibilitychange', () => {
       this.#runClock();
       if (!document.hidden) void this.refresh();
+      else if (onPhone) this.#leave();
     });
+    if (onPhone) this.#comeBack();
     await listen<Change>('changed', (change) => this.#onChange(change));
     await listen('navigate', () => this.#takeTarget());
     await this.#readSettings();
     await this.refresh();
+    if (this.#wasOpen) this.open(this.#wasOpen);
     await this.#takeTarget();
     const recovered = await rpc<Backup | null>('take_recovered').catch(() => null);
     if (recovered) this.say(t('backup.recovered', { when: this.dayText(recovered.at) }), { bad: true });
+  }
+
+  /** The app ends soon after it is left, see MainActivity.kt. For an hour it
+      comes back as it was. */
+  #leave() {
+    const top = document.querySelector('.scroll')?.scrollTop ?? 0;
+    localStorage.setItem('place', JSON.stringify({ at: Date.now(), route: this.route, open: this.openId, adding: this.adding, top }));
+  }
+  #wasOpen: string | null = null;
+  /** How far the screen was scrolled. */
+  top = 0;
+  #comeBack() {
+    const was = JSON.parse(localStorage.getItem('place') ?? 'null') as { at: number; route: Route; open: string | null; adding: boolean; top: number } | null;
+    if (!was || Date.now() - was.at > 60 * MINUTE) return;
+    this.route = was.route;
+    this.#wasOpen = was.open;
+    this.adding = was.adding;
+    this.top = was.top;
   }
 
   async #readSettings() {
@@ -267,6 +293,7 @@ class App {
   update = (id: string, changes: object) => this.run('update_tasks', { tasks: [{ id, ...changes }] });
 
   async setDone(tasks: Task[], done: boolean) {
+    if (done) tremble('done');
     this.ticking = new Set([...this.ticking, ...tasks.map((x) => x.id)]);
     // Long enough to see the tick being drawn before the row moves.
     if (done && !this.lessMotion) await new Promise((r) => setTimeout(r, 260));
@@ -382,7 +409,8 @@ class App {
   open(id: string) {
     this.cursor = id;
     if (this.openId === id) return;
-    this.details = null;
+    // A sheet that is there already shows the old task until it has the new one.
+    if (!onPhone || !this.openId) this.details = null;
     if (this.openId) this.openId = id;
     else widen(() => (this.openId = id));
     void this.#readDetails(id);
@@ -394,7 +422,8 @@ class App {
 
   #shut() {
     this.openId = null;
-    this.details = null;
+    // The sheet is still seen on its way down.
+    if (!onPhone) this.details = null;
   }
 
   pick(id: string, how: 'one' | 'toggle' | 'range') {
@@ -430,6 +459,7 @@ class App {
     void this.refresh();
     this.selected = new Set();
     this.#drawer = false;
+    this.more = false;
     this.#shut();
     void tick().then(() => {
       if (route !== this.route) return;

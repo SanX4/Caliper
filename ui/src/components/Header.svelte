@@ -1,6 +1,7 @@
 <script lang="ts">
   import { app } from '../lib/app.svelte';
   import { duration, longDay, t, type Key } from '../lib/i18n.svelte';
+  import { onPhone } from '../lib/host';
   import { FULL, projectMenu, tagMenu } from '../lib/places';
   import Icon, { type IconName } from './Icon.svelte';
   import Menu from './Menu.svelte';
@@ -29,7 +30,7 @@
 <!-- The title stands over the first edge of what is below it, so in a column it
      moves in with it. -->
 <header class={{ wide: FULL.has(app.route.view) }}>
-  {#if !app.sidebar || app.narrow}
+  {#if !onPhone && (!app.sidebar || app.narrow)}
     <button type="button" class="icon-button" aria-label={t('sidebar.toggle')} title={`${t('sidebar.toggle')} (Ctrl+B)`} onclick={() => app.toggleSidebar()}><Icon name="sidebar" /></button>
   {/if}
   <span class="place" style:color={place.color}><Icon name={place.icon} /></span>
@@ -57,7 +58,8 @@
       title={t(running ? 'task.stop' : 'task.start')}
       onclick={toggle}><PlayPause playing={running} /></button
     >
-    <button type="button" class="icon-button new" aria-label={t('add.label')} title={`${t('add.label')} (N)`} onclick={() => (app.adding = true)}><Icon name="plus" size={24} /></button>
+    {#if onPhone}<button type="button" class="icon-button" aria-label={t('search')} onclick={() => (app.palette = true)}><Icon name="search" size={24} /></button>
+    {:else}<button type="button" class="icon-button new" aria-label={t('add.label')} title={`${t('add.label')} (N)`} onclick={() => (app.adding = true)}><Icon name="plus" size={24} /></button>{/if}
     {#if app.route.view !== 'focus'}
       <button type="button" class={['icon-button', 'focus', { on: app.focus.active }]} aria-label={t('focus')} title={t('focus')} onclick={() => app.go({ view: 'focus' })}>
         <Icon name="focus" />{#if focusLeft}<span>{focusLeft}</span>{/if}
@@ -211,6 +213,12 @@
   }
   .new:hover {
     color: var(--brand);
+  }
+  :global([data-phone]) header {
+    height: 60px;
+  }
+  :global([data-phone]) .actions {
+    gap: 0;
   }
   @media (max-width: 520px) {
     .name {

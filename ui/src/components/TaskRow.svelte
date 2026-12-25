@@ -2,13 +2,15 @@
   import type { Task } from '../lib/api';
   import { app } from '../lib/app.svelte';
   import { duration, num, relativeDay, t, timeOf, when } from '../lib/i18n.svelte';
+  import { onPhone } from '../lib/host';
   import { taskMenu } from '../lib/taskMenu';
+  import { hold, push } from '../lib/touch';
   import Check from './Check.svelte';
   import Icon from './Icon.svelte';
   import Menu from './Menu.svelte';
   import PlayPause from './PlayPause.svelte';
 
-  let { task, ongrab }: { task: Task; ongrab?: (e: PointerEvent) => void } = $props();
+  let { task, ongrab }: { task: Task; ongrab?: (e: PointerEvent, row: HTMLElement) => void } = $props();
 
   const done = $derived(app.ticking.has(task.id) ? !task.done : !!task.done);
   const active = $derived(app.timer.task_id === task.id);
@@ -25,7 +27,9 @@
   const deadline = $derived(task.deadline?.slice(0, 10) ?? '');
 
   let row: HTMLDivElement;
-  let menu: Menu;
+  let menu = $state<Menu>();
+  /** Pushed to a side: which one, and whether that would do something. */
+  let pushed = $state.raw<{ start: boolean; counts: boolean } | null>(null);
   $effect(() => {
     // Follow the keyboard, but never take the focus out of a text field.
     if (current && document.activeElement?.closest('[data-tasks]')) row.focus({ preventScroll: false });
@@ -36,13 +40,31 @@
   const items = $derived(taskMenu(task, several));
 
   function click(e: MouseEvent) {
+    // Once tasks are being selected, a finger goes on with it.
+    if (onPhone && app.selected.size) return app.pick(task.id, 'toggle');
     app.pick(task.id, e.shiftKey ? 'range' : e.ctrlKey ? 'toggle' : 'one');
     if (!e.shiftKey && !e.ctrlKey) app.open(task.id);
   }
   function openMenu(e: MouseEvent) {
     e.preventDefault();
     if (!app.selected.has(task.id)) app.pick(task.id, 'one');
-    menu.openAt(e.clientX, e.clientY);
+    if (onPhone) app.asking = { task, what: 'menu' };
+    else menu!.openAt(e.clientX, e.clientY);
+  }
+  /** A finger pushes it: to where the text goes on it is done, the other way
+      it gets another day. */
+  function press(e: PointerEvent) {
+    if (!onPhone) return ongrab?.(e, row);
+    const button = (e.target as Element).closest('button');
+    if (!button) hold(e, row, ongrab && (() => ongrab(e, row)));
+    const start = (way: number) => way > 0 === (document.documentElement.dir !== 'rtl');
+    push(e, row, {
+      on: (way, counts) => (pushed = way ? { start: start(way), counts } : null),
+      done: (way) => {
+        if (start(way)) void app.setDone(several, !done);
+        else app.asking = { task, what: 'day' };
+      },
+    });
   }
   const act = (e: MouseEvent, run: () => void) => {
     e.stopPropagation();
@@ -50,11 +72,12 @@
   };
 </script>
 
+{#if pushed}<div class={['under', { counts: pushed.counts, start: pushed.start }]}><span><Icon name={pushed.start ? (done ? 'undo' : 'check') : 'event'} size={24} /></span></div>{/if}
 <!-- Its keys are handled for the whole list, in App.svelte. -->
 <!-- svelte-ignore a11y_click_events_have_key_events -->
 <div
   bind:this={row}
-  class={['row', { chosen, done, active }]}
+  class={['row', { chosen, done, active, pushed }]}
   role="button"
   tabindex={current || (!app.cursor && app.visible[0]?.id === task.id) ? 0 : -1}
   aria-pressed={chosen}
@@ -65,7 +88,7 @@
   onclick={click}
   oncontextmenu={openMenu}
   onfocus={(e) => e.target === row && (app.cursor = task.id)}
-  onpointerdown={ongrab}
+  onpointerdown={press}
 >
   <Check {done} running={active} onchange={(d) => app.setDone([task], d)} />
 
@@ -114,7 +137,7 @@
   {#if task.estimate_min && spent > 0 && !done}
     <span class="progress" style:--rest={`${Math.max(0, 100 - (spent / task.estimate_min) * 100)}%`}></span>
   {/if}
-  <Menu bind:this={menu} {items} label={t('task.more')} wide />
+  {#if !onPhone}<Menu bind:this={menu} {items} label={t('task.more')} wide />{/if}
 </div>
 
 <style>
@@ -122,7 +145,7 @@
     position: relative;
     display: flex;
     align-items: center;
-    height: 54px;
+    height: var(--row);
     padding-inline: var(--bleed);
     border-radius: var(--radius-m);
     transition: background-color var(--quick) var(--ease);
@@ -269,7 +292,55 @@
   :global([dir='rtl']) .progress {
     clip-path: inset(0 0 0 var(--rest) round 2px);
   }
+  /* On a phone these are in the menu, and a finger needs the room. */
+  :global([data-phone]) .row {
+    touch-action: pan-y;
+  }
+  :global([data-phone]) .actions {
+    display: none;
+  }
+  :global([data-phone]) .row > :global(.check) {
+    width: 48px;
+    height: 48px;
+    margin-inline: -14px calc(var(--space-3) - 14px);
+  }
+  .row.pushed {
+    z-index: 1;
+    border-radius: 0;
+  }
+  .row.pushed:not(.active, .chosen) {
+    background: var(--bg);
+  }
+  /* What looks out behind a row that is pushed aside. */
+  .under {
+    position: absolute;
+    inset: 1px 0 0;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-inline: 24px;
+    background: var(--field);
+    color: var(--text-2);
+    transition: background-color var(--smooth) var(--ease);
+  }
+  .under.start {
+    justify-content: flex-start;
+  }
+  .under.counts {
+    background: var(--primary);
+    color: var(--on-primary);
+  }
+  .under span {
+    scale: 0.8;
+    transition: scale var(--time-press) var(--spring-press);
+  }
+  .under.counts span {
+    scale: 1.15;
+  }
   @container (max-width: 480px) {
+    :global([data-phone]) .end {
+      min-width: 0;
+    }
     .end {
       min-width: calc(2 * var(--control));
     }

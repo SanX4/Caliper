@@ -25,11 +25,6 @@ body,
   margin: 0;
 }
 
-/* Between the bars of an Android phone, or above its keyboard. */
-[data-phone] #app {
-  padding: var(--inset-top, 0px) var(--inset-right, 0px) var(--inset-bottom, 0px) var(--inset-left, 0px);
-}
-
 body {
   background: var(--bg);
   color: var(--text);

@@ -45,6 +45,13 @@
   .raised {
     bottom: 80px;
   }
+  :global([data-phone]) .toasts {
+    z-index: 40;
+    bottom: calc(var(--dock) + var(--inset-bottom, 0px) + var(--space-3));
+  }
+  :global([data-phone]) .raised {
+    bottom: calc(var(--dock) + var(--inset-bottom, 0px) + 76px);
+  }
   .toast {
     display: flex;
     align-items: center;

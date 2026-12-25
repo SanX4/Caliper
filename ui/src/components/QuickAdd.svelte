@@ -5,6 +5,8 @@
   import { flow } from '../lib/flow.svelte';
   import { addDays, duration, locale, t, tn, when, type Key } from '../lib/i18n.svelte';
   import { app, type AddBase } from '../lib/app.svelte';
+  import { onPhone } from '../lib/host';
+  import { sheet } from '../lib/layers.svelte';
   import DatePicker from './DatePicker.svelte';
   import Icon, { type IconName } from './Icon.svelte';
   import Menu, { type MenuItem } from './Menu.svelte';
@@ -26,14 +28,16 @@
   let box: HTMLDialogElement;
   let input: HTMLInputElement;
   let mirror: HTMLDivElement;
-  let text = $state('');
+  /** What was being written when the app was left, see app.svelte.ts. */
+  const draft: { text?: string; own?: Own } = onPhone ? JSON.parse(localStorage.getItem('draft') ?? '{}') : {};
+  let text = $state(draft.text ?? '');
   let parsed = $state.raw<Parsed | null>(null);
   let focused = $state(false);
   let caret = $state(0);
   let choice = $state(0);
   let dismissed = $state(false);
 
-  let own = $state.raw<Own>({});
+  let own = $state.raw<Own>(draft.own ?? {});
   let bar = $state<HTMLElement>();
 
   $effect(() => {
@@ -41,6 +45,14 @@
       if (!box.open) box.showModal();
       input.focus();
     } else if (box.open) box.close();
+  });
+
+  $effect(() => {
+    if (!onPhone) return;
+    if (text) void changed();
+    const leave = () => document.hidden && localStorage.setItem('draft', JSON.stringify({ text, own }));
+    document.addEventListener('visibilitychange', leave);
+    return () => document.removeEventListener('visibilitychange', leave);
   });
 
   let asked = 0;
@@ -197,6 +209,7 @@
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
 <dialog
   bind:this={box}
+  {@attach sheet(() => (app.adding = false))}
   aria-label={t('add.label')}
   onclose={() => ((app.adding = false), (app.addBase = null))}
   onclick={(e) => e.target === box && (app.adding = false)}
@@ -389,5 +402,52 @@
   li:hover,
   li[aria-selected='true'] {
     background: var(--selected);
+  }
+  /* Above the keyboard: the line, and what goes with it to be pushed along. */
+  :global(:root[data-phone]) {
+    dialog {
+      overflow: visible;
+    }
+    /* Seen while the keyboard is still on its way. */
+    dialog::after {
+      content: '';
+      position: absolute;
+      top: 100%;
+      inset-inline: 0;
+      height: 50vh;
+      background: inherit;
+    }
+    .add {
+      padding: 0 var(--space-3) var(--space-3);
+    }
+    .chips {
+      flex-wrap: nowrap;
+      margin-inline: calc(-1 * var(--space-3));
+      padding-inline: var(--space-3);
+      overflow-x: auto;
+    }
+    .chips :global(.chip) {
+      flex: none;
+      height: 40px;
+      padding: 0 14px;
+      border-radius: 20px;
+      background: var(--field);
+      font-size: var(--size-1);
+    }
+    .send {
+      border-radius: 50%;
+    }
+    .matches {
+      position: static;
+      max-width: none;
+      max-height: 184px;
+      margin-top: var(--space-2);
+      overflow-y: auto;
+      background: var(--field);
+      box-shadow: none;
+    }
+    li {
+      height: 44px;
+    }
   }
 </style>

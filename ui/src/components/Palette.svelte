@@ -3,6 +3,7 @@
   import { rpc, type Task } from '../lib/api';
   import { app } from '../lib/app.svelte';
   import { t, when } from '../lib/i18n.svelte';
+  import { sheet } from '../lib/layers.svelte';
   import { glide } from '../lib/motion';
   import Icon, { type IconName } from './Icon.svelte';
 
@@ -101,7 +102,7 @@
 </script>
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
-<dialog bind:this={box} aria-label={t('search')} onclose={() => (app.palette = false)} onclick={(e) => e.target === box && (app.palette = false)} onkeydown={keys}>
+<dialog bind:this={box} {@attach sheet(() => (app.palette = false))} aria-label={t('search')} onclose={() => (app.palette = false)} onclick={(e) => e.target === box && (app.palette = false)} onkeydown={keys}>
   <div class="field">
     <Icon name="search" />
     <!-- svelte-ignore a11y_autofocus -->

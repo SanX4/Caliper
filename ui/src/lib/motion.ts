@@ -32,7 +32,7 @@ export const aside = (_: Element) => {
 /** A dialog closes by itself, see base.css. It only has to stay so long. */
 export const leaving = (box: HTMLDialogElement) => {
   box.close();
-  return { duration: still() ? 0 : milliseconds(read('--smooth')) };
+  return { duration: still() ? 0 : milliseconds(read('--leave')) };
 };
 
 /** Lets something glide from where another one was. The side in front is ahead

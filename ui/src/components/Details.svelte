@@ -581,4 +581,27 @@
   .link:focus-within .icon-button {
     opacity: 1;
   }
+  /* Nothing hovers over them on a phone, and a finger needs the room. */
+  :global([data-phone]) {
+    .top {
+      padding-inline: var(--space-2);
+    }
+    .body {
+      padding-inline: var(--space-2);
+      overscroll-behavior: contain;
+    }
+    li,
+    .items :global(.item:not([role])) {
+      min-height: 48px;
+    }
+    li .icon-button,
+    .link .icon-button {
+      width: 44px;
+      height: 44px;
+      opacity: 0.7;
+    }
+    form {
+      width: auto;
+    }
+  }
 </style>

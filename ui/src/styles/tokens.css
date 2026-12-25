@@ -112,6 +112,8 @@
   --page-end: calc(var(--space-4) - var(--scrollbar));
   /* Room for "1h 30m" at the end of a row. */
   --lengths: 64px;
+  /* A task in a list. */
+  --row: 54px;
 
   --radius-s: 4px;
   --radius-m: 6px;
@@ -123,6 +125,8 @@
   --quick: 90ms;
   --smooth: 150ms;
   --enter: 225ms;
+  /* What came over the page goes. */
+  --leave: var(--smooth);
   --ease: cubic-bezier(0.4, 0, 0.2, 1);
   --ease-in: cubic-bezier(0, 0, 0.2, 1);
   --time-press: 460ms;

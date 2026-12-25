@@ -2,6 +2,7 @@
   // A form over the page. It is there as long as it is needed.
   import { onMount, type Snippet } from 'svelte';
   import { t } from '../lib/i18n.svelte';
+  import { sheet } from '../lib/layers.svelte';
   import { leaving } from '../lib/motion';
 
   let {
@@ -23,7 +24,7 @@
 </script>
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
-<dialog bind:this={box} out:leaving|global class={{ wide }} aria-label={title} {onclose} onclick={(e) => e.target === box && box.close()} onkeydown={(e) => e.stopPropagation()}>
+<dialog bind:this={box} {@attach sheet(() => box.close())} out:leaving|global class={{ wide }} aria-label={title} {onclose} onclick={(e) => e.target === box && box.close()} onkeydown={(e) => e.stopPropagation()}>
   <form
     onsubmit={(e) => {
       e.preventDefault();

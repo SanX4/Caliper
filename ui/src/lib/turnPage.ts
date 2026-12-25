@@ -2,6 +2,7 @@
 // that fades while the new one glides in, from the side it has in the sidebar.
 // The new screen is there at once and takes every click.
 import { tick } from 'svelte';
+import { onPhone } from './host';
 import { glide, spring, still } from './motion';
 
 type Pair = [Element, Element];
@@ -45,6 +46,10 @@ function arrive(el: HTMLElement | null, by: string) {
   el?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 170, delay: 45, easing: 'ease-out', fill: 'backwards' });
 }
 
+/** Where a screen comes from: the entries stand below each other, or next to
+    each other in the bar of a phone. */
+const aside = (by: number) => (onPhone ? `${2 * by * (document.documentElement.dir === 'rtl' ? -1 : 1)}px 0` : `0 ${by}px`);
+
 const find = (selector: string) => document.querySelector<HTMLElement>(selector);
 /** Its place among the entries of the sidebar. Screens without one come last. */
 const place = () => {
@@ -71,11 +76,11 @@ export function turnPage() {
     there() {
       way = place() < before ? -1 : 1;
       scroll.scrollTop = 0;
-      for (const name of names) arrive(find(name), `0 ${5 * way}px`);
+      for (const name of names) arrive(find(name), aside(5 * way));
       const here = find('nav .here');
       if (here && mark) glide(here, mark);
     },
-    filled: () => arrive(scroll, `0 ${14 * way}px`),
+    filled: () => arrive(scroll, aside(14 * way)),
   };
 }
 

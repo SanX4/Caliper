@@ -3,6 +3,7 @@
   import { app, type Editing } from '../lib/app.svelte';
   import { t, type Key } from '../lib/i18n.svelte';
   import { COLORS } from '../lib/places';
+  import { sheet } from '../lib/layers.svelte';
   import Icon from './Icon.svelte';
   import Menu, { type MenuItem } from './Menu.svelte';
 
@@ -66,7 +67,7 @@
 </script>
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
-<dialog bind:this={box} aria-labelledby="edit-title" onclose={() => (app.editing = null)} onclick={(e) => e.target === box && (app.editing = null)} onkeydown={(e) => e.stopPropagation()}>
+<dialog bind:this={box} {@attach sheet(() => (app.editing = null))} aria-labelledby="edit-title" onclose={() => (app.editing = null)} onclick={(e) => e.target === box && (app.editing = null)} onkeydown={(e) => e.stopPropagation()}>
   <form onsubmit={save}>
     <h2 id="edit-title">{t(`${what.kind}.${what.id ? 'edit' : 'new'}` as Key)}</h2>
     <input class="field" bind:this={input} bind:value={title} oninput={() => (taken = false)} dir={title ? 'auto' : undefined} placeholder={t('name')} aria-label={t('name')} aria-invalid={taken} autocomplete="off" />
