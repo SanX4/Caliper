@@ -8,7 +8,9 @@ import { extname, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { attach, root, sleep } from './ui-drive.mjs';
 
-const EDGE = process.env.EDGE ?? 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
+// Not Edge: even as a guest it signs in by itself with the account of Windows,
+// and brings along everything that is synced there.
+const CHROME = process.env.CHROME ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.png': 'image/png' };
 const run = (command, args, cwd = root) =>
   new Promise((ok, no) => spawn(command, args, { cwd, stdio: ['ignore', 'ignore', 'inherit'] }).on('exit', (code) => (code ? no(new Error(`${command} ${args.join(' ')} failed`)) : ok())));
@@ -39,7 +41,7 @@ const HOST = `(() => {
 })()`;
 
 export async function open({ name = 'phone', port = 9460, width = 384, height = 832, keep = false } = {}) {
-  const data = join(root, '.cache/phone', name);
+  const data = join(root, '.cache/phone/data', name);
   if (!keep) rmSync(data, { recursive: true, force: true });
   mkdirSync(join(data, 'browser'), { recursive: true });
 
@@ -71,7 +73,7 @@ export async function open({ name = 'phone', port = 9460, width = 384, height = 
     return value;
   };
 
-  const browser = spawn(EDGE, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${join(data, 'browser')}`, `--window-size=${width},${height}`, '--no-first-run', '--disable-extensions', '--force-prefers-color-scheme=light', url], { stdio: 'ignore' });
+  const browser = spawn(CHROME, ['--headless=new', '--disable-sync', `--remote-debugging-port=${port}`, `--user-data-dir=${join(data, 'browser')}`, `--window-size=${width},${height}`, '--no-first-run', '--disable-extensions', '--force-prefers-color-scheme=light', url], { stdio: 'ignore' });
   const driven = await attach(port).catch((e) => (browser.kill(), core.kill(), server.close(), Promise.reject(e)));
   const { send, js, box } = driven;
   await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: true });

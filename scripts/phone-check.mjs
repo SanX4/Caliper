@@ -114,8 +114,11 @@ try {
   await app.send('Page.reload');
   await sleep(1000);
   await is('what was being written is there after the app was away', `document.querySelector('dialog[open] input').value === 'Half a thought'`);
-  await keyboard(0);
-  await back();
+  await tap('.send', 700);
+  await app.send('Page.reload');
+  await sleep(1000);
+  await is('sent, it does not come again', `!document.querySelector('dialog[open]')`);
+  check('and is there once', (await rpc('search_tasks', { query: 'Half a thought' })).total === 1);
 
   // Calendar
   await tap('.dock .link:nth-of-type(2)');
@@ -123,6 +126,11 @@ try {
   const first = await day();
   await drag({ x: 250, y: 600 }, -120, 0);
   check('pushed aside, the next day comes', (await day()) !== first);
+  const next = await day();
+  await js(`Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange'))`);
+  await app.send('Page.reload');
+  await sleep(1000);
+  check('it shows the same day after the app was away', (await js(`document.querySelector('.bar strong')?.textContent`)) === next);
   await drag({ x: 150, y: 600 }, 120, 0);
   check('and the one before', (await day()) === first, await day());
 

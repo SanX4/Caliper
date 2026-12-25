@@ -28,8 +28,11 @@
   let box: HTMLDialogElement;
   let input: HTMLInputElement;
   let mirror: HTMLDivElement;
-  /** What was being written when the app was left, see app.svelte.ts. */
-  const draft: { text?: string; own?: Own } = onPhone ? JSON.parse(localStorage.getItem('draft') ?? '{}') : {};
+  /** What was being written when the app was left, and whether it was still
+      open. Good for once, or a task could be added twice. */
+  const draft: { text?: string; own?: Own; open?: boolean } = onPhone ? JSON.parse(localStorage.getItem('draft') ?? '{}') : {};
+  localStorage.removeItem('draft');
+  if (draft.open) app.adding = true;
   let text = $state(draft.text ?? '');
   let parsed = $state.raw<Parsed | null>(null);
   let focused = $state(false);
@@ -50,7 +53,7 @@
   $effect(() => {
     if (!onPhone) return;
     if (text) void changed();
-    const leave = () => document.hidden && localStorage.setItem('draft', JSON.stringify({ text, own }));
+    const leave = () => document.hidden && localStorage.setItem('draft', JSON.stringify({ text, own, open: app.adding && !!text.trim() }));
     document.addEventListener('visibilitychange', leave);
     return () => document.removeEventListener('visibilitychange', leave);
   });
@@ -229,6 +232,7 @@
           aria-expanded={matches.length > 0}
           aria-controls="add-matches"
           autocomplete="off"
+          enterkeyhint="send"
           spellcheck="false"
           oninput={changed}
           onkeydown={keys}

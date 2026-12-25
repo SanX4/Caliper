@@ -126,17 +126,21 @@ class App {
       comes back as it was. */
   #leave() {
     const top = document.querySelector('.scroll')?.scrollTop ?? 0;
-    localStorage.setItem('place', JSON.stringify({ at: Date.now(), route: this.route, open: this.openId, adding: this.adding, top }));
+    localStorage.setItem('place', JSON.stringify({ at: Date.now(), route: this.route, open: this.openId, calendar: this.calendar, top }));
   }
   #wasOpen: string | null = null;
+  /** What the calendar shows. Stays when it is left; no day means today. */
+  calendar = $state<{ mode: 'day' | 'week' | 'month'; day: string }>({ mode: onPhone ? 'day' : 'week', day: '' });
   /** How far the screen was scrolled. */
   top = 0;
   #comeBack() {
-    const was = JSON.parse(localStorage.getItem('place') ?? 'null') as { at: number; route: Route; open: string | null; adding: boolean; top: number } | null;
+    const was = JSON.parse(localStorage.getItem('place') ?? 'null') as { at: number; route: Route; open: string | null; calendar: App['calendar']; top: number } | null;
+    // Good for once: ended in any other way, the app must not go back to it.
+    localStorage.removeItem('place');
     if (!was || Date.now() - was.at > 60 * MINUTE) return;
     this.route = was.route;
     this.#wasOpen = was.open;
-    this.adding = was.adding;
+    Object.assign(this.calendar, was.calendar);
     this.top = was.top;
   }
 

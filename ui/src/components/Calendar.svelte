@@ -1,17 +1,10 @@
-<script module lang="ts">
-  import { onPhone } from '../lib/host';
-
-  type Mode = 'day' | 'week' | 'month';
-  /** Stays when the screen is left. */
-  const place = $state<{ mode: Mode; day: string }>({ mode: onPhone ? 'day' : 'week', day: '' });
-</script>
-
 <script lang="ts">
   import { tick } from 'svelte';
   import type { Coming, RangeView, Task } from '../lib/api';
   import { app } from '../lib/app.svelte';
   import { carry, type Drop } from '../lib/drag';
   import { flow } from '../lib/flow.svelte';
+  import { onPhone } from '../lib/host';
   import { addDays, clockTime, dayNumber, locale, longDay, monthTitle, num, parseDay, parts, spanTitle, t, timeOf, weekdayShort, type Key } from '../lib/i18n.svelte';
   import { live } from '../lib/live.svelte';
   import { taskMenu } from '../lib/taskMenu';
@@ -21,6 +14,8 @@
   import Menu from './Menu.svelte';
   import Segments from './Segments.svelte';
 
+  const place = app.calendar;
+  type Mode = typeof place.mode;
   const ORDER: Mode[] = ['day', 'week', 'month'];
   let width = $state(0);
   /** Too narrow for seven whole names of days. */
@@ -635,6 +630,7 @@
       border-radius: 18px;
     }
     .bar > :global(.tabs) {
+      flex-basis: 90%;
       margin-top: var(--space-1);
       margin-inline: 0 var(--space-2);
     }

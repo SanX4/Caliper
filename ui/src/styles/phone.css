@@ -52,8 +52,8 @@
 :root[data-phone][data-typing] #app {
   padding-bottom: var(--keyboard);
 }
-:root[data-phone] ::-webkit-scrollbar {
-  display: none;
+:root[data-phone] * {
+  scrollbar-width: none;
 }
 
 /* It says that the sheet can be pulled. */
