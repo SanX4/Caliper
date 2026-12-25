@@ -248,6 +248,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "caliper-mobile"
+version = "0.3.1"
+dependencies = [
+ "caliper-core",
+ "caliper-protocol",
+ "jni",
+ "serde_json",
+]
+
+[[package]]
 name = "caliper-protocol"
 version = "0.3.1"
 dependencies = [

@@ -22,17 +22,32 @@ export async function launch({ name = 'ui', port = 9333, profile = 'release', ke
     WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port} ${process.env.WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS ?? ''}`,
   };
   const child = spawn(join(bin, appExe), [], { env, stdio: 'ignore' });
+  const driven = await attach(port).catch((e) => {
+    child.kill();
+    throw e;
+  });
+  const cli = (...args) => execFileSync(join(bin, cliExe), args, { env, encoding: 'utf8' });
+  const call = (method, params = {}) => JSON.parse(cli('call', method, JSON.stringify(params)));
+  const rpc = (method, params = {}) =>
+    driven.js(`window.__TAURI_INTERNALS__.invoke('rpc', ${JSON.stringify({ method, params })})
+      .catch((e) => { throw new Error(${JSON.stringify(method)} + ': ' + (e.message ?? e)); })`);
+  const close = async () => {
+    driven.detach();
+    child.kill();
+    await sleep(300);
+  };
+  return { ...driven, pid: child.pid, data, cli, call, rpc, close };
+}
 
+/** Drives the page behind a debugging port. */
+export async function attach(port) {
   let page;
   for (let i = 0; i < 80 && !page; i++) {
     await sleep(100);
     const list = await fetch(`http://127.0.0.1:${port}/json`).then((r) => r.json()).catch(() => []);
     page = list.find((x) => x.type === 'page' && !x.url.startsWith('about:'));
   }
-  if (!page) {
-    child.kill();
-    throw new Error('the window did not open');
-  }
+  if (!page) throw new Error('the window did not open');
   const ws = new WebSocket(page.webSocketDebuggerUrl);
   await new Promise((ok, no) => ((ws.onopen = ok), (ws.onerror = no)));
   let last = 0;
@@ -83,7 +98,7 @@ export async function launch({ name = 'ui', port = 9333, profile = 'release', ke
     }
     throw new Error(`waited in vain for: ${what}`);
   };
-  await wait(`window.__TAURI_INTERNALS__ && document.querySelector('nav')`, 'the first screen');
+  await wait(`(window.__TAURI_INTERNALS__ ?? window.caliperHost) && document.querySelector('header')`, 'the first screen');
   /** Where something is. Nobody can aim at what is still on its way, so it is
       waited for until it stands in the same place for two pictures. */
   const box = (selector) =>
@@ -126,15 +141,5 @@ export async function launch({ name = 'ui', port = 9333, profile = 'release', ke
     mkdirSync(resolve(file, '..'), { recursive: true });
     writeFileSync(file, Buffer.from(data, 'base64'));
   };
-  const cli = (...args) => execFileSync(join(bin, cliExe), args, { env, encoding: 'utf8' });
-  const call = (method, params = {}) => JSON.parse(cli('call', method, JSON.stringify(params)));
-  const rpc = (method, params = {}) =>
-    js(`window.__TAURI_INTERNALS__.invoke('rpc', ${JSON.stringify({ method, params })})
-      .catch((e) => { throw new Error(${JSON.stringify(method)} + ': ' + (e.message ?? e)); })`);
-  const close = async () => {
-    ws.close();
-    child.kill();
-    await sleep(300);
-  };
-  return { pid: child.pid, data, send, js, wait, box, mouse, click, hover, type, key, shot, cli, call, rpc, close, problems, events };
+  return { send, js, wait, box, mouse, click, hover, type, key, shot, detach: () => ws.close(), problems, events };
 }

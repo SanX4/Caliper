@@ -1,8 +1,7 @@
 // What the window shows. The database is the truth: every change, whoever
 // makes it, comes back as a "changed" event, and the lists are read again.
 import { flushSync, tick } from 'svelte';
-import { listen } from '@tauri-apps/api/event';
-import { invoke } from '@tauri-apps/api/core';
+import { invoke, listen } from './host';
 import { rpc, type ApiError, type Backup, type Change, type Focus, type Lists, type Settings, type Task, type TaskDetails, type Timer, type TodayView } from './api';
 import { addDays, dayText, locale, longDay, t, tn, when } from './i18n.svelte';
 import { turnOver } from './turnOver';
@@ -106,7 +105,7 @@ class App {
       this.#runClock();
       if (!document.hidden) void this.refresh();
     });
-    await listen<Change>('changed', (e) => this.#onChange(e.payload));
+    await listen<Change>('changed', (change) => this.#onChange(change));
     await listen('navigate', () => this.#takeTarget());
     await this.#readSettings();
     await this.refresh();

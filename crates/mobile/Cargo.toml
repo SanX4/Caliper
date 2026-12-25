@@ -1,0 +1,17 @@
+[package]
+name = "caliper-mobile"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+caliper-core.workspace = true
+caliper-protocol.workspace = true
+serde_json.workspace = true
+jni = { version = "0.21.1", default-features = false }

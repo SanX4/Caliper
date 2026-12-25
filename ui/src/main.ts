@@ -1,5 +1,5 @@
 import { mount } from 'svelte';
-import { invoke } from '@tauri-apps/api/core';
+import { invoke } from './lib/host';
 import App from './App.svelte';
 import { app } from './lib/app.svelte';
 import { productName } from './lib/i18n.svelte';
