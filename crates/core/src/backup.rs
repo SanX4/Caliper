@@ -29,14 +29,17 @@ pub enum Kind {
     Restore,
     Import,
     Update,
+    /// Before the first exchange with another device.
+    Connect,
 }
 
-const KINDS: [(Kind, &str); 5] = [
+const KINDS: [(Kind, &str); 6] = [
     (Kind::Daily, "daily"),
     (Kind::Manual, "manual"),
     (Kind::Restore, "before-restore"),
     (Kind::Import, "before-import"),
     (Kind::Update, "before-update"),
+    (Kind::Connect, "before-connect"),
 ];
 
 #[derive(Debug, Clone, PartialEq, Serialize)]

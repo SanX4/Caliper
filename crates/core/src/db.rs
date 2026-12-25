@@ -5,7 +5,7 @@ use rusqlite::{Connection, OpenFlags, Result};
 use std::path::Path;
 
 /// One entry per schema version, applied in order. Never edit a released one.
-const MIGRATIONS: [&str; 2] = [r#"
+const MIGRATIONS: [&str; 3] = [r#"
 CREATE TABLE folder(
   id TEXT PRIMARY KEY, title TEXT NOT NULL, parent_id TEXT, pos REAL NOT NULL
 );
@@ -112,6 +112,21 @@ ALTER TABLE board ADD COLUMN cols INTEGER NOT NULL DEFAULT 0;
 CREATE TABLE day_log(
   day TEXT PRIMARY KEY, mood INTEGER, note TEXT NOT NULL DEFAULT ''
 ) WITHOUT ROWID;
+"#, r#"
+-- For other devices, see sync.rs. Empty until one is connected.
+-- stamps: when each field last changed. gone: when the row was deleted.
+-- src: the device that has it just like this.
+CREATE TABLE sync_row(
+  tbl TEXT NOT NULL, key TEXT NOT NULL, stamps TEXT NOT NULL, gone INTEGER NOT NULL,
+  seq INTEGER NOT NULL, src TEXT, PRIMARY KEY(tbl, key)
+) WITHOUT ROWID;
+CREATE INDEX sync_row_seq ON sync_row(seq);
+CREATE TABLE sync_set(
+  uid TEXT PRIMARY KEY, set_id INTEGER NOT NULL UNIQUE REFERENCES change_set(id) ON DELETE CASCADE,
+  stamp INTEGER NOT NULL, undone INTEGER NOT NULL, seq INTEGER NOT NULL, src TEXT
+) WITHOUT ROWID;
+-- Numbers given one after another would mean different sessions elsewhere.
+UPDATE OR IGNORE focus_session SET id = at;
 "#];
 
 /// Tables whose changes can be undone.
@@ -119,6 +134,13 @@ pub const TRACKED: [&str; 15] = [
     "folder", "project", "section", "tag", "task", "task_tag", "attachment", "time_spent",
     "repeat_cfg", "note", "habit", "habit_day", "board", "setting",
     "day_log",
+];
+
+/// Tables that devices have in common.
+pub const SYNCED: [&str; 16] = [
+    "folder", "project", "section", "tag", "task", "task_tag", "attachment", "time_spent",
+    "repeat_cfg", "note", "habit", "habit_day", "board", "setting",
+    "day_log", "focus_session",
 ];
 
 pub const NEWEST: u16 = MIGRATIONS.len() as u16;
@@ -183,16 +205,18 @@ pub fn columns(db: &Connection, table: &str) -> Result<Vec<(String, bool)>> {
         .collect()
 }
 
-/// Temporary triggers copy every row change into `change_log`. They are built
+/// Temporary triggers copy every row change into `change_log`: those that can be
+/// undone, and the rest too when other devices have to hear of it. They are built
 /// from the schema on each start, so no statement can forget to log itself.
 fn capture_changes(db: &Connection) -> Result<()> {
     let mut sql = String::from(
         "CREATE TEMP TABLE change_log(
-           id INTEGER PRIMARY KEY, tbl TEXT, key TEXT, before TEXT, after TEXT);
-         CREATE TEMP TABLE capture(is_on INTEGER);
-         INSERT INTO capture VALUES (0);",
+           id INTEGER PRIMARY KEY, tbl TEXT, key TEXT, before TEXT, after TEXT, undo INTEGER);
+         CREATE TEMP TABLE capture(is_on INTEGER, others INTEGER);
+         INSERT INTO capture VALUES (0, 0);",
     );
-    for table in TRACKED {
+    for table in SYNCED {
+        let undo = if TRACKED.contains(&table) { "(SELECT is_on FROM capture)" } else { "0" };
         let cols = columns(db, table)?;
         let object = |row: &str, keys_only: bool| {
             let fields: Vec<String> = cols
@@ -209,9 +233,9 @@ fn capture_changes(db: &Connection) -> Result<()> {
         ] {
             sql += &format!(
                 "CREATE TEMP TRIGGER log_{table}_{event} AFTER {event} ON main.{table}
-                 WHEN (SELECT is_on FROM capture) BEGIN
-                   INSERT INTO change_log(tbl, key, before, after)
-                   VALUES ('{table}', {key}, {before}, {after});
+                 WHEN (SELECT is_on OR others FROM capture) BEGIN
+                   INSERT INTO change_log(tbl, key, before, after, undo)
+                   VALUES ('{table}', {key}, {before}, {after}, {undo});
                  END;",
                 key = object(key_row, true),
             );

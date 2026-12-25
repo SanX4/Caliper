@@ -11,11 +11,13 @@ use serde_json::{json, Map, Value};
 const KEEP_DAYS: i64 = 60;
 const MAX_ITEMS: usize = 50;
 
-struct Row {
-    table: String,
-    key: Map<String, Value>,
-    before: Option<Map<String, Value>>,
-    after: Option<Map<String, Value>>,
+pub(crate) struct Row {
+    pub table: String,
+    pub key: Map<String, Value>,
+    /// The key as the database writes it.
+    pub key_text: String,
+    pub before: Option<Map<String, Value>>,
+    pub after: Option<Map<String, Value>>,
 }
 
 /// One thing a request touched, in a form people can read.
@@ -30,7 +32,7 @@ struct Item {
     fields: Vec<String>,
 }
 
-fn object(text: &str) -> Map<String, Value> {
+pub(crate) fn object(text: &str) -> Map<String, Value> {
     match serde_json::from_str(text) {
         Ok(Value::Object(map)) => map,
         _ => Map::new(),
@@ -46,12 +48,13 @@ fn is_bookkeeping(field: &str) -> bool {
     matches!(field, "updated_at" | "pos" | "today_pos")
 }
 
-/// Takes the captured changes, merged so that each row appears once.
-fn collect(db: &Connection) -> rusqlite::Result<Vec<Row>> {
+/// The captured changes, merged so that each row appears once. `all`: also those
+/// that cannot be undone.
+pub(crate) fn collect(db: &Connection, all: bool) -> rusqlite::Result<Vec<Row>> {
     let mut rows: Vec<Row> = Vec::new();
     let mut index = std::collections::HashMap::new();
-    let mut stmt = db.prepare_cached("SELECT tbl, key, before, after FROM change_log ORDER BY id")?;
-    let mut found = stmt.query([])?;
+    let mut stmt = db.prepare_cached("SELECT tbl, key, before, after FROM change_log WHERE undo OR ?1 ORDER BY id")?;
+    let mut found = stmt.query([all])?;
     while let Some(r) = found.next()? {
         let (table, key): (String, String) = (r.get(0)?, r.get(1)?);
         let before: Option<String> = r.get(2)?;
@@ -67,6 +70,7 @@ fn collect(db: &Connection) -> rusqlite::Result<Vec<Row>> {
                 rows.push(Row {
                     table,
                     key: object(&key),
+                    key_text: key,
                     before: before.as_deref().map(object),
                     after,
                 });
@@ -170,8 +174,7 @@ pub fn commit(
     undoes: Option<i64>,
 ) -> Result<Option<(i64, Value)>> {
     let db = cx.db;
-    let rows = collect(db)?;
-    db.execute("DELETE FROM change_log", [])?;
+    let rows = collect(db, false)?;
     if rows.is_empty() && request_key.is_none() {
         return Ok(None);
     }
@@ -247,7 +250,7 @@ fn where_key(key: &Map<String, Value>) -> (String, Vec<Sql>) {
     (parts.join(" AND "), key.values().map(sql).collect())
 }
 
-fn current(db: &Connection, table: &str, key: &Map<String, Value>) -> rusqlite::Result<Option<Map<String, Value>>> {
+pub(crate) fn current(db: &Connection, table: &str, key: &Map<String, Value>) -> rusqlite::Result<Option<Map<String, Value>>> {
     let cols: Vec<String> =
         columns(db, table)?.iter().map(|(c, _)| format!("'{c}', {c}")).collect();
     let (cond, values) = where_key(key);
@@ -255,6 +258,41 @@ fn current(db: &Connection, table: &str, key: &Map<String, Value>) -> rusqlite::
     let row: Option<String> =
         db.query_row(&sql, rusqlite::params_from_iter(values), |r| r.get(0)).optional()?;
     Ok(row.as_deref().map(object))
+}
+
+/// Makes a row like this one, or removes it. Returns nothing if it was so, and
+/// otherwise whether the row is new.
+pub(crate) fn put(
+    db: &Connection,
+    table: &str,
+    key: &Map<String, Value>,
+    row: Option<&Map<String, Value>>,
+) -> rusqlite::Result<Option<bool>> {
+    let old = current(db, table, key)?;
+    if old.as_ref() == row {
+        return Ok(None);
+    }
+    let (cond, keys) = where_key(key);
+    let Some(row) = row else {
+        db.prepare_cached(&format!("DELETE FROM {table} WHERE {cond}"))?.execute(rusqlite::params_from_iter(keys))?;
+        return Ok(Some(false));
+    };
+    // Only what this version of the table has.
+    let names: Vec<String> = columns(db, table)?.into_iter().map(|(c, _)| c).filter(|c| row.contains_key(c)).collect();
+    if let Some(old) = old {
+        let names: Vec<&String> = names.iter().filter(|n| old.get(*n) != row.get(*n)).collect();
+        if names.is_empty() {
+            return Ok(None);
+        }
+        let sets: Vec<String> = names.iter().map(|n| format!("{n} = ?")).collect();
+        db.prepare_cached(&format!("UPDATE {table} SET {} WHERE {cond}", sets.join(", ")))?
+            .execute(rusqlite::params_from_iter(names.iter().map(|n| sql(&row[*n])).chain(keys)))?;
+        return Ok(Some(false));
+    }
+    let marks = vec!["?"; names.len()].join(", ");
+    db.prepare_cached(&format!("INSERT INTO {table}({}) VALUES ({marks})", names.join(", ")))?
+        .execute(rusqlite::params_from_iter(names.iter().map(|n| sql(&row[n]))))?;
+    Ok(Some(true))
 }
 
 /// Whether live rows from elsewhere still hang on a row about to be removed.
@@ -335,6 +373,7 @@ pub fn undo(cx: &Cx, pick: Pick) -> Result<(i64, Value)> {
             Ok(Row {
                 table: r.get(0)?,
                 key: object(&r.get::<_, String>(1)?),
+                key_text: String::new(),
                 before: r.get::<_, Option<String>>(2)?.as_deref().map(object),
                 after: r.get::<_, Option<String>>(3)?.as_deref().map(object),
             })

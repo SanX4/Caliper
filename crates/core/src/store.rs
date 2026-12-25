@@ -7,7 +7,7 @@ use crate::history::{self, Pick};
 use crate::settings::{self, Settings};
 use crate::reminders::{self, Tick};
 use crate::backup::{self, Backup, Kind};
-use crate::{db, entities, import, quick_add, repeat, tasks, timer, views};
+use crate::{db, entities, import, quick_add, repeat, sync, tasks, timer, views};
 use caliper_protocol::{Actor, ActorKind, ApiError};
 use chrono::{Local, NaiveDate, NaiveDateTime};
 use rusqlite::{Connection, TransactionBehavior};
@@ -25,7 +25,7 @@ pub fn system_clock() -> Clock {
 }
 
 pub struct Store {
-    db: Connection,
+    pub(crate) db: Connection,
     clock: Clock,
     settings: Settings,
     /// The day repeating tasks were last created for.
@@ -217,6 +217,9 @@ impl Store {
             }
             other => other?,
         };
+        if recovered.is_some() {
+            sync::renew(&db)?;
+        }
         let mut store = Self::with(db, clock, unattended)?;
         store.path = Some(path.to_path_buf());
         store.recovered = recovered;
@@ -410,7 +413,7 @@ impl Store {
     /// backup first.
     fn restore(&mut self, file: &Path) -> Result<()> {
         let from = backup::open(file)?;
-        self.back_up(Kind::Restore)?;
+        let before = self.back_up(Kind::Restore)?.name;
         backup::copy(&from, &mut self.db)?;
         drop(from);
         // Opened anew: the copy may need migrating, and undo has to watch it.
@@ -418,7 +421,15 @@ impl Store {
         self.db = open_file(&path, (self.clock)().local)?;
         self.settings = settings::load(&self.db)?;
         self.prepared = None;
-        self.write("recover", &Actor::system(), None, |cx| timer::recover(cx).map(|()| (Value::Null, None)))?;
+        self.db.execute("DELETE FROM runtime WHERE key IN ('timer', 'timer_end', 'focus')", [])?;
+        if sync::survive(&self.db, &self.backup_dir()?.join(before).to_string_lossy())? {
+            self.db.execute_batch("BEGIN IMMEDIATE")?;
+            let actor = Actor::system();
+            let cx = context(&self.db, (self.clock)(), &self.settings, &actor, self.unattended);
+            cx.set_runtime("timer_end", Some(&cx.now.ms))?;
+            sync::stamp(&cx, false)?;
+            self.db.execute_batch("DELETE FROM change_log; COMMIT")?;
+        }
         self.new_day()?;
         Ok(())
     }
@@ -441,21 +452,79 @@ impl Store {
                 return Ok(Reply { value, change: None });
             }
         }
-        tx.execute_batch("DELETE FROM change_log; UPDATE capture SET is_on = 1;")?;
+        tx.execute_batch("DELETE FROM change_log")?;
+        tx.prepare_cached("UPDATE capture SET is_on = 1, others = ?1")?.execute([sync::is_on(&tx)?])?;
         let (value, change) = {
             let cx = context(&tx, now, &self.settings, actor, self.unattended);
             let (value, undoes) = f(&cx)?;
-            tx.execute_batch("UPDATE capture SET is_on = 0")?;
+            tx.execute_batch("UPDATE capture SET is_on = 0, others = 0")?;
             let change = history::commit(&cx, method, key, &value, undoes)?;
             if let (Some(undone), Some((by, _))) = (undoes, &change) {
                 history::link_undo(&tx, undone, *by)?;
             }
+            sync::stamp(&cx, method == "new_day")?;
+            tx.execute_batch("DELETE FROM change_log")?;
             (value, change)
         };
         tx.commit()?;
         self.settings = settings::load(&self.db)?;
         let (id, items) = change.map_or((None, Value::Null), |(id, items)| (Some(id), items));
         Ok(Reply { value, change: Some(Change { id, items }) })
+    }
+
+    /// Runs `f` for the exchange with other devices.
+    fn exchange<T>(&mut self, f: impl FnOnce(&Cx) -> Result<T>) -> std::result::Result<T, ApiError> {
+        let mut out = None;
+        self.write("sync", &Actor::system(), None, |cx| {
+            // None of it is for undoing.
+            cx.run("UPDATE capture SET is_on = 0", &[])?;
+            out = Some(f(cx)?);
+            Ok((Value::Null, None))
+        })?;
+        Ok(out.expect("f ran"))
+    }
+
+    /// Gets ready for other devices. `leads`: where two settings differ, the one
+    /// from here holds.
+    pub fn sync_on(&mut self, leads: bool) -> std::result::Result<(), ApiError> {
+        if sync::is_on(&self.db).map_err(Error::Db)? {
+            return Ok(());
+        }
+        if self.path.is_some() && !self.is_new() {
+            self.back_up(Kind::Connect)?;
+        }
+        self.exchange(|cx| sync::turn_on(cx, leads))
+    }
+
+    pub fn sync_hello(&mut self, peer: Option<&str>) -> std::result::Result<sync::Hello, ApiError> {
+        self.exchange(|cx| sync::hello(cx, peer))
+    }
+
+    /// How far to send from, given what the other device says it has.
+    pub fn sync_begin(&mut self, peer: &str, have: &sync::Cursor) -> std::result::Result<i64, ApiError> {
+        self.exchange(|cx| sync::begin(cx, peer, have))
+    }
+
+    /// What `peer` does not have yet, and where to go on from after that.
+    pub fn sync_collect(&mut self, peer: &str, since: i64) -> std::result::Result<(sync::Batch, i64), ApiError> {
+        self.new_day()?;
+        self.checkpoint()?;
+        self.exchange(|cx| sync::collect(cx, peer, since))
+    }
+
+    pub fn sync_apply(&mut self, from: &sync::Hello, batch: &sync::Batch) -> std::result::Result<sync::Applied, ApiError> {
+        let applied = self.exchange(|cx| sync::apply(cx, from, batch))?;
+        if applied.repeats {
+            self.prepared = None;
+        }
+        Ok(applied)
+    }
+
+    /// One recorded step, as [`Change`] tells of those made here.
+    pub fn sync_step(&self, id: i64) -> Option<(String, Change)> {
+        let sql = "SELECT actor_name, items FROM change_set WHERE id = ?1";
+        let (name, items): (String, String) = self.db.query_row(sql, [id], |r| Ok((r.get(0)?, r.get(1)?))).ok()?;
+        Some((name, Change { id: Some(id), items: serde_json::from_str(&items).unwrap_or_default() }))
     }
 
     /// Time until the day changes, for whoever has to notice it.
@@ -517,7 +586,7 @@ impl Store {
     /// Books and stops the timer. To be called when the app exits.
     pub fn shut_down(&mut self) -> Result<()> {
         self.write("timer", &Actor::system(), None, |cx| {
-            timer::command(cx, json!({ "action": "stop" })).map(|v| (v, None))
+            timer::leave(cx).map(|()| (Value::Null, None))
         })?;
         self.db.execute_batch("PRAGMA optimize; PRAGMA wal_checkpoint(TRUNCATE);").map_err(Error::Db)
     }

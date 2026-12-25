@@ -21,6 +21,13 @@ pub enum Theme {
     Dark,
 }
 
+/// The same on all devices of a person: what days, dates and work mean to them.
+/// The others are about the device itself.
+pub const SHARED: [&str; 9] = [
+    "calendar", "day_first", "week_start", "day_start_hour", "remind_at_start", "break_after_min", "focus_min",
+    "break_min", "long_break_min",
+];
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Settings {

@@ -495,12 +495,21 @@ fn create_if_due(cx: &Cx, c: &Config) -> Result<()> {
     spawn(cx, c, day)
 }
 
+/// Every device makes the copy of a day by itself, and it has to be the same one.
+fn id_of(repeat: &str, day: NaiveDate, subtask: Option<usize>) -> String {
+    let name = format!("{repeat} {day} {}", subtask.map_or(0, |i| i + 1));
+    let hash = name.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| (h ^ b as u64).wrapping_mul(0x100_0000_01b3));
+    // The last letters should tell on all of it.
+    let hash = (hash ^ hash >> 32).wrapping_mul(0x9e37_79b9_7f4a_7c15);
+    format!("{:016x}", hash ^ hash >> 29)
+}
+
 fn spawn(cx: &Cx, c: &Config, day: NaiveDate) -> Result<()> {
     let t = &c.template;
-    let id = cx.id()?;
+    let id = id_of(&c.id, day, None);
     let pos: f64 = cx.one("SELECT coalesce(max(pos), 0) + 1 FROM task", &[])?;
-    cx.run(
-        "INSERT INTO task(id, title, notes, project_id, section_id, priority, estimate_ms, due_day,
+    let made = cx.run(
+        "INSERT OR IGNORE INTO task(id, title, notes, project_id, section_id, priority, estimate_ms, due_day,
                 due_time, remind_min, repeat_id, repeat_day, pos, created_at, updated_at)
          VALUES (?1, ?2, ?3, (SELECT id FROM project WHERE id = ?4 AND deleted_at IS NULL),
                  (SELECT id FROM section WHERE id = ?5), ?6, ?7, ?8, ?9, ?10, ?11, ?8, ?12, ?13, ?13)",
@@ -509,6 +518,9 @@ fn spawn(cx: &Cx, c: &Config, day: NaiveDate) -> Result<()> {
             &day_text(day), &t.due_time, &t.remind_min, &c.id, &pos, &cx.now.ms,
         ],
     )?;
+    if made == 0 {
+        return Ok(());
+    }
     for (i, tag) in t.tags.iter().enumerate() {
         cx.run(
             "INSERT INTO task_tag SELECT ?1, id, ?3 FROM tag WHERE id = ?2 AND deleted_at IS NULL",
@@ -519,7 +531,7 @@ fn spawn(cx: &Cx, c: &Config, day: NaiveDate) -> Result<()> {
         cx.run(
             "INSERT INTO task(id, parent_id, project_id, title, estimate_ms, pos, created_at, updated_at)
              SELECT ?1, id, project_id, ?3, ?4, ?5, ?6, ?6 FROM task WHERE id = ?2",
-            &[&cx.id()?, &id, title, estimate, &(pos + 1.0 + i as f64), &cx.now.ms],
+            &[&id_of(&c.id, day, Some(i)), &id, title, estimate, &(pos + 1.0 + i as f64), &cx.now.ms],
         )?;
     }
     Ok(())

@@ -6,6 +6,7 @@ pub mod quick_add;
 pub mod recurrence;
 pub mod settings;
 pub mod store;
+pub mod sync;
 
 mod cx;
 mod db;

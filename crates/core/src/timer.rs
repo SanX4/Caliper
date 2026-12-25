@@ -22,6 +22,9 @@ struct Running {
     started_at: i64,
     /// Booked up to here.
     booked_to: i64,
+    /// The device it was started on, which is the one to book it. None: this one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    owner: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -86,11 +89,12 @@ pub fn add_time(cx: &Cx, task: &str, day: NaiveDate, ms: i64) -> Result<()> {
     Ok(())
 }
 
-/// Adds the last `ms` to a task, or takes them off again, split where a day
-/// ended.
-fn add_until_now(cx: &Cx, task: &str, ms: i64, sign: i64) -> Result<()> {
+/// Adds the time between two moments to a task, or takes it off again, split
+/// where a day ended.
+fn add_between(cx: &Cx, task: &str, from: i64, to: i64, sign: i64) -> Result<()> {
     let hour = TimeDelta::hours(cx.settings.day_start_hour as i64);
-    let (mut day, mut end, mut left) = (cx.today, cx.now.local, ms);
+    let (mut end, mut left) = (local_at(cx.now, to), to - from);
+    let mut day = logical_day(end, cx.settings);
     while left > 0 {
         let start = day.and_time(NaiveTime::MIN) + hour;
         let part = (end - start).num_milliseconds().clamp(0, left);
@@ -105,47 +109,126 @@ fn add_until_now(cx: &Cx, task: &str, ms: i64, sign: i64) -> Result<()> {
 }
 
 /// Books the time since the last checkpoint.
-fn book(cx: &Cx, run: &mut Running) -> Result<()> {
-    let gap = cx.now.ms - run.booked_to;
-    if gap > 0 && (gap <= SLEPT_MS || cx.unattended) {
-        cx.unlogged(|| add_until_now(cx, &run.task_id, gap, 1))?;
+fn book(cx: &Cx, run: &mut Running, to: i64) -> Result<()> {
+    let gap = to - run.booked_to;
+    if run.owner.is_none() && gap > 0 && (gap <= SLEPT_MS || cx.unattended) {
+        cx.unlogged(|| add_between(cx, &run.task_id, run.booked_to, to, 1))?;
     }
-    run.booked_to = cx.now.ms;
+    run.booked_to = to;
     Ok(())
 }
 
-/// Returns whether a timer is running.
+/// Returns whether a timer is running that was started here.
 pub fn checkpoint(cx: &Cx) -> Result<bool> {
-    let Some(mut run) = cx.runtime::<Running>("timer")? else { return Ok(false) };
-    book(cx, &mut run)?;
+    let Some(mut run) = here(cx)? else { return Ok(false) };
+    book(cx, &mut run, cx.now.ms)?;
     cx.set_runtime("timer", Some(&run))?;
     Ok(true)
 }
 
-/// Whether so much time waits to be booked that numbers would be seen to be old.
-pub fn is_behind(cx: &Cx) -> Result<bool> {
-    let run: Option<Running> = cx.runtime("timer")?;
-    Ok(run.is_some_and(|r| cx.now.ms - r.booked_to >= CHECKPOINT_MS))
+fn here(cx: &Cx) -> Result<Option<Running>> {
+    Ok(cx.runtime::<Running>("timer")?.filter(|r| r.owner.is_none()))
 }
 
-/// The task the timer runs for, and since when.
+/// Ends it. Where it was started, its time is good up to `at`.
+fn end(cx: &Cx, at: i64) -> Result<()> {
+    cx.set_runtime("timer", None::<&()>)?;
+    cx.set_runtime("timer_end", Some(&at))
+}
+
+/// Whether so much time waits to be booked that numbers would be seen to be old.
+pub fn is_behind(cx: &Cx) -> Result<bool> {
+    Ok(here(cx)?.is_some_and(|r| cx.now.ms - r.booked_to >= CHECKPOINT_MS))
+}
+
+/// The task the timer runs for, and since when, if it was started here.
 pub fn running(cx: &Cx) -> Result<Option<(String, i64)>> {
-    Ok(cx.runtime::<Running>("timer")?.map(|r| (r.task_id, r.started_at)))
+    Ok(here(cx)?.map(|r| (r.task_id, r.started_at)))
 }
 
 /// Nobody worked since `from`: that time goes, and so do the timer and the
 /// session it may belong to.
 pub fn forget_since(cx: &Cx, from: i64) -> Result<()> {
-    if let Some(task) = stop(cx)? {
-        cx.unlogged(|| add_until_now(cx, &task, cx.now.ms - from, -1))?;
+    let own = here(cx)?.is_some();
+    if let Some(task) = stop(cx)?.filter(|_| own) {
+        cx.unlogged(|| add_between(cx, &task, from, cx.now.ms, -1))?;
     }
+    cx.set_runtime("timer_end", Some(&from))?;
     cx.set_runtime("focus", None::<&()>)
 }
 
 /// A timer found running at start belongs to a session that ended abruptly.
 /// Its time is booked up to the last checkpoint already.
 pub fn recover(cx: &Cx) -> Result<()> {
-    cx.set_runtime("timer", None::<&()>)
+    match here(cx)? {
+        Some(run) => end(cx, run.booked_to),
+        None => Ok(()),
+    }
+}
+
+/// Stops it when the app exits, unless it runs on another device.
+pub fn leave(cx: &Cx) -> Result<()> {
+    if here(cx)?.is_some() {
+        stop(cx)?;
+    }
+    Ok(())
+}
+
+// One timer for all devices, see sync.rs. The device that it was started on
+// books its time; every device can stop it.
+
+/// The timer as other devices know it.
+pub(crate) fn shared(cx: &Cx, device: &str) -> Result<Value> {
+    Ok(match cx.runtime::<Running>("timer")? {
+        Some(run) => json!({
+            "owner": run.owner.as_deref().unwrap_or(device), "started_at": run.started_at, "task_id": run.task_id,
+        }),
+        None => json!({ "end": cx.runtime::<i64>("timer_end")?.unwrap_or(0) }),
+    })
+}
+
+pub(crate) fn booked_here(cx: &Cx) -> Result<Option<i64>> {
+    Ok(here(cx)?.map(|r| r.booked_to))
+}
+
+/// `new`: another device started or stopped it. Otherwise it has only booked.
+pub(crate) fn take_shared(cx: &Cx, device: &str, value: &Value, booked_to: Option<i64>, new: bool) -> Result<()> {
+    let run: Option<Running> = cx.runtime("timer")?;
+    if !new {
+        if let (Some(mut run), Some(to)) = (run.filter(|r| r.owner.is_some()), booked_to) {
+            run.booked_to = to;
+            cx.set_runtime("timer", Some(&run))?;
+        }
+        return Ok(());
+    }
+    let started_at = value["started_at"].as_i64();
+    let at = started_at.or(value["end"].as_i64()).unwrap_or(cx.now.ms);
+    if let Some(mut run) = run.filter(|r| r.owner.is_none()) {
+        // It ended when that happened there, which may be long ago.
+        let at = at.clamp(run.started_at, cx.now.ms.max(run.started_at));
+        if at < run.booked_to {
+            cx.unlogged(|| add_between(cx, &run.task_id, at, run.booked_to, -1))?;
+        } else {
+            book(cx, &mut run, at)?;
+        }
+    }
+    let (Some(started_at), Some(task)) = (started_at, value["task_id"].as_str()) else { return end(cx, at) };
+    let owner = value["owner"].as_str().filter(|o| *o != device).map(String::from);
+    let booked_to = booked_to.unwrap_or(started_at);
+    cx.set_runtime("timer", Some(&Running { task_id: task.into(), started_at, booked_to, owner }))
+}
+
+pub(crate) fn shared_focus(cx: &Cx) -> Result<Value> {
+    let mut focus = json!(cx.runtime::<Focus>("focus")?);
+    if let Some(map) = focus.as_object_mut() {
+        map.remove("told");
+    }
+    Ok(focus)
+}
+
+pub(crate) fn take_shared_focus(cx: &Cx, value: &Value) -> Result<()> {
+    let focus: Option<Focus> = serde_json::from_value(value.clone()).unwrap_or(None);
+    cx.set_runtime("focus", focus.as_ref())
 }
 
 fn start(cx: &Cx, task: &str) -> Result<()> {
@@ -153,16 +236,16 @@ fn start(cx: &Cx, task: &str) -> Result<()> {
         if run.task_id == task {
             return Ok(());
         }
-        book(cx, &mut run)?;
+        book(cx, &mut run, cx.now.ms)?;
     }
-    let run = Running { task_id: task.into(), started_at: cx.now.ms, booked_to: cx.now.ms };
+    let run = Running { task_id: task.into(), started_at: cx.now.ms, booked_to: cx.now.ms, owner: None };
     cx.set_runtime("timer", Some(&run))
 }
 
 fn stop(cx: &Cx) -> Result<Option<String>> {
     let Some(mut run) = cx.runtime::<Running>("timer")? else { return Ok(None) };
-    book(cx, &mut run)?;
-    cx.set_runtime("timer", None::<&()>)?;
+    book(cx, &mut run, cx.now.ms)?;
+    end(cx, cx.now.ms)?;
     Ok(Some(run.task_id))
 }
 
@@ -196,7 +279,7 @@ pub fn status(cx: &Cx) -> Result<Value> {
         return Ok(json!({ "running": false }));
     };
     let open = cx.now.ms - run.booked_to;
-    let open = if (0..=SLEPT_MS).contains(&open) { open } else { 0 };
+    let open = if run.owner.is_some() || (0..=SLEPT_MS).contains(&open) { open.max(0) } else { 0 };
     Ok(json!({
         "running": true,
         "task_id": run.task_id,
@@ -316,7 +399,7 @@ fn record(cx: &Cx, f: &Focus) -> Result<()> {
     if f.phase == Phase::Work && ms >= 60_000 {
         let mode = json!(f.mode);
         cx.run(
-            "INSERT INTO focus_session(day, at, mode, ms, task_id) VALUES (?1, ?2, ?3, ?4, ?5)",
+            "INSERT OR IGNORE INTO focus_session(id, day, at, mode, ms, task_id) VALUES (?2, ?1, ?2, ?3, ?4, ?5)",
             &[&day_text(cx.today), &cx.now.ms, &mode.as_str().unwrap_or_default(), &ms, &f.task_id],
         )?;
     }
