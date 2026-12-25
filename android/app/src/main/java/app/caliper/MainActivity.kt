@@ -1,6 +1,7 @@
 package app.caliper
 
 import android.os.Bundle
+import android.os.Process
 import android.util.Log
 import android.view.ViewTreeObserver
 import android.webkit.WebView
@@ -16,7 +17,10 @@ class MainActivity : ComponentActivity(), Page.Shell {
     private lateinit var frame: FrameLayout
     private var page: Page? = null
     private var ready = false
-    private val leave = Runnable { closePage() }
+    /** Back within moments, it is all as it was. Later it must not cost memory,
+        and the web view keeps most of its own until the process ends. What the
+        app still has to do then, Android starts it for. */
+    private val leave = Runnable { Core.worker.execute { Process.killProcess(Process.myPid()) } }
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
@@ -51,7 +55,6 @@ class MainActivity : ComponentActivity(), Page.Shell {
     override fun onStop() {
         super.onStop()
         page?.view?.onPause()
-        // Back within moments, it is as it was; later it must not cost memory.
         frame.postDelayed(leave, 30_000)
     }
 
@@ -101,6 +104,6 @@ class MainActivity : ComponentActivity(), Page.Shell {
             .put("right", sides.right / px)
             .put("bottom", sides.bottom / px)
             .put("left", sides.left / px)
-        page?.say("insets", json.toString())
+        page?.say("insets", json.toString(), stands = true)
     }
 }

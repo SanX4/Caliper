@@ -24,8 +24,8 @@ class Page(private val activity: Activity, private val shell: Shell) {
 
     val view = WebView(activity)
     private var port: JavaScriptReplyProxy? = null
-    /** Said before the page was there to hear it. */
-    private val unsaid = LinkedHashMap<String, String>()
+    /** What holds until it is said anew, for a page that begins to listen. */
+    private val standing = LinkedHashMap<String, String>()
 
     init {
         view.settings.javaScriptEnabled = true
@@ -43,8 +43,9 @@ class Page(private val activity: Activity, private val shell: Shell) {
         view.loadUrl("$ORIGIN/index.html")
     }
 
-    fun say(event: String, json: String) {
-        port?.postMessage("!$event\n$json") ?: unsaid.put(event, json)
+    fun say(event: String, json: String, stands: Boolean = false) {
+        if (stands) standing[event] = json
+        port?.postMessage("!$event\n$json")
     }
 
     fun close() {
@@ -55,8 +56,7 @@ class Page(private val activity: Activity, private val shell: Shell) {
     private fun heard(message: String, reply: JavaScriptReplyProxy) {
         if (port !== reply) {
             port = reply
-            unsaid.forEach(::say)
-            unsaid.clear()
+            standing.forEach { (event, json) -> say(event, json) }
         }
         val end = message.indexOf('\n')
         val head = message.substring(0, end).split(' ')

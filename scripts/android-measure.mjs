@@ -10,15 +10,18 @@ if (!/^app\.caliper\.android\.(trial|lab)$/.test(app)) throw new Error('Only a t
 const middle = (list) => list.toSorted((a, b) => a - b)[Math.floor(list.length / 2)];
 const out = {};
 console.log(phone(), app);
-if (/mWakefulness=(?!Awake)/.test(sh('dumpsys power | grep mWakefulness='))) throw new Error('Turn the screen on and unlock the phone.');
+if (!sh('dumpsys power | grep mWakefulness=').includes('Awake') || sh('dumpsys window | grep isKeyguardShowing=').includes('=true')) throw new Error('Turn the screen on and unlock the phone.');
 const [width, height] = sh('wm size').match(/(\d+)x(\d+)\s*$/).slice(1).map(Number);
 
-/** The app's own processes and the web view's, which Android runs for it. */
+/** The app's own processes and the web view's, which Android runs for it.
+    Other apps have such processes too; whose they are is in their user: u0a39i364
+    belongs to the app that is u0a39. */
 function processes() {
-  const all = sh('ps -A -o PID,NAME').split('\n').map((l) => l.trim().split(/\s+/));
-  const own = all.filter(([, name]) => name === app || name?.startsWith(`${app}:`)).map(([pid]) => pid);
-  const web = own.length ? all.filter(([, name]) => /webview.*sandboxed_process/.test(name ?? '')).map(([pid]) => pid) : [];
-  return { own, web };
+  const all = [...sh('dumpsys activity processes | grep "APP\\* UID"').matchAll(/ (\d+):(\S+)\/(u\d+a\d+)(i\S*)?\}/g)];
+  const own = all.filter(([, , name, , isolated]) => name === app && !isolated);
+  const user = own[0]?.[3];
+  const web = all.filter(([, , , of, isolated]) => user && of === user && isolated);
+  return { own: own.map((p) => p[1]), web: web.map((p) => p[1]) };
 }
 const pss = (pid) => Number(/TOTAL PSS:\s+(\d+)/.exec(sh(`dumpsys meminfo ${pid}`))?.[1] ?? /TOTAL\s+(\d+)/.exec(sh(`dumpsys meminfo ${pid}`))?.[1] ?? 0) / 1024;
 function memory() {
