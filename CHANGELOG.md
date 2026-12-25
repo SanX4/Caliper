@@ -30,6 +30,9 @@ release may change how things work.
 
 ### Fixed
 
+- Boards, Habits and Notes no longer read their data over and over while they are
+  open. That kept the processor busy, froze a card that was just put down, and
+  could keep it from being taken again.
 - Dragging a task to the end of a long list scrolls it, and a quick hand no
   longer loses the task.
 - Long titles no longer widen the page, push controls away or leave the middle

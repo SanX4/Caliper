@@ -89,11 +89,16 @@ fn writer(method: &str) -> Option<Handler> {
     })
 }
 
-/// "timer" and "focus" both ask and act. Asking must not count as a change:
-/// the window reads its data again after every change, this included.
+/// These both ask and act. Asking must not count as a change: the window reads
+/// its data again after every change, this included.
 fn only_asks(method: &str, params: &Value) -> bool {
-    matches!(method, "timer" | "focus")
-        && params.get("action").is_none_or(|action| action == "status")
+    match method {
+        "timer" | "focus" => params.get("action").is_none_or(|action| action == "status"),
+        _ if method.starts_with("manage_") => ["create", "update", "delete", "restore", "log"]
+            .iter()
+            .all(|act| params.get(act).is_none_or(|v| v.as_array().is_some_and(Vec::is_empty))),
+        _ => false,
+    }
 }
 
 /// Left to the person: these cannot be undone, or are their own preferences.

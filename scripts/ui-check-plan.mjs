@@ -246,6 +246,24 @@ try {
   await until('and then does it', async () => (await app.rpc('search_tasks', { in_trash: true })).total === 0);
   await until('an empty trash has nothing to search', () => app.js(`!document.querySelector('.tools') && !!document.querySelector('.none')`));
 
+  // A screen that is only looked at asks for nothing, or it would keep the computer busy.
+  await app.js(`(() => { window.asked = 0; const f = window.fetch; window.fetch = function (...a) { asked++; return f.apply(this, a); }; })()`);
+  const busy = [];
+  const links = `[...document.querySelectorAll('nav .link')]`;
+  const names = await app.js(`${links}.map((e) => e.textContent.trim())`);
+  for (const name of names) {
+    await app.js(`${links}.find((e) => e.textContent.trim() === ${JSON.stringify(name)})?.click()`);
+    await sleep(350);
+    if (name === names[1]) check('the counting of requests works', (await app.js('asked')) > 0);
+    await app.js('asked = 0');
+    await sleep(350);
+    const asked = await app.js('asked');
+    if (asked > 1) busy.push(`${name}: ${asked}`);
+    if (await app.js(`!!document.querySelector('dialog[open]')`)) await app.key('Escape');
+  }
+  check('there were screens to look at', names.length > 9, names.join(', '));
+  check('screens at rest ask for nothing', !busy.length, busy.join(', '));
+
   // The other language, in a narrow window
   await app.rpc('set_settings', { language: 'fa', calendar: 'jalali', week_start: 6, theme: 'light' });
   await app.send('Page.reload');

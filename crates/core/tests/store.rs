@@ -529,6 +529,20 @@ fn five_thousand_tasks_stay_quick() {
 }
 
 #[test]
+fn listing_is_not_a_change() {
+    let mut app = App::new();
+    for method in ["manage_projects", "manage_tags", "manage_notes", "manage_habits", "manage_boards"] {
+        for params in [json!({}), json!({ "create": [], "update": [], "delete": [], "restore": [] })] {
+            let reply = app.store.call(method, params, &Actor::user(), None).unwrap();
+            assert!(reply.change.is_none(), "{method} was only asked");
+        }
+        let made = json!({ "create": [{ "title": "Something new" }] });
+        let made = if method == "manage_notes" { json!({ "create": [{ "content": "Something new" }] }) } else { made };
+        assert!(app.store.call(method, made, &Actor::user(), None).unwrap().change.is_some(), "{method} made something");
+    }
+}
+
+#[test]
 fn asking_for_the_timer_is_not_a_change() {
     let mut app = App::new();
     let id = app.add("Write");
