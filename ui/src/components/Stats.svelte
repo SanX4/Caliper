@@ -45,6 +45,8 @@
   const kept = live<{ total: number; tasks: Task[] }>(() =>
     counts ? null : ['search_tasks', { ...(place.tab === 'archive' ? { archived: true } : { in_trash: true }), query, limit: 200 }],
   );
+  /** Until the answer to no words at all is there, the field stays. */
+  const searching = $derived(!!query || !!(kept.value && JSON.parse(kept.about)[1].query));
 
   const spent = $derived(new Map(report.value?.by_day.map((d) => [d.day, d.spent_min])));
   const done = $derived(new Map(report.value?.done_by_day.map((d) => [d.day, d.tasks_done])));
@@ -174,10 +176,11 @@
           </section>
         {/each}
       {:else if !counts}
-        <div class="tools">
+        {#if searching || kept.value?.total}<div class="tools">
           <input class="field" bind:value={query} dir={query ? 'auto' : undefined} placeholder={t('search')} aria-label={t('search')} />
-          {#if place.tab === 'trash' && kept.value?.total}<button type="button" class="button" onclick={() => (emptying = true)}><Icon name="trash" size={18} />{t('trash.empty')}</button>{/if}
-        </div>
+          <!-- While searching, not all that would go is in sight. -->
+          {#if place.tab === 'trash' && !query}<button type="button" class="button" onclick={() => (emptying = true)}><Icon name="trash" size={18} />{t('trash.empty')}</button>{/if}
+        </div>{/if}
         {#each kept.value?.tasks ?? [] as x (x.id)}
           <div class="entry" data-flow={x.id}>
             <span class={['cut', 'own-dir', { done: x.done }]}>{x.title}</span>
@@ -193,8 +196,8 @@
 </div>
 
 {#if emptying}
-  <Dialog title={t('trash.empty')} save={t('trash.empty.do')} onsave={() => ((emptying = false), void app.run('empty_trash'))} onclose={() => (emptying = false)}>
-    <p>{t('trash.empty.body', { n: kept.value?.total ?? 0 })}</p>
+  <Dialog title={t('trash.empty')} danger save={t('trash.empty.do')} onsave={() => ((emptying = false), void app.run('empty_trash'))} onclose={() => (emptying = false)}>
+    <p>{tn('trash.empty.body', kept.value?.total ?? 0)}</p>
   </Dialog>
 {/if}
 
@@ -223,6 +226,10 @@
     display: block;
     font-weight: 600;
     white-space: nowrap;
+  }
+  /* Room for the lines around the tiles. */
+  .page > .stage {
+    overflow-clip-margin: 1px;
   }
   .tiles {
     display: grid;
@@ -357,9 +364,6 @@
   }
   :global([dir='rtl']) .entry button.cut {
     transform-origin: 100% 50%;
-  }
-  .entry button.cut:hover {
-    color: var(--brand);
   }
   .entry button.cut:active {
     scale: 0.98;

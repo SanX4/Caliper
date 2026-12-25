@@ -10,6 +10,7 @@
   import NumberField from './NumberField.svelte';
   import Segments from './Segments.svelte';
   import Switch from './Switch.svelte';
+  import WeekPicks from './WeekPicks.svelte';
 
   let { task, onclose }: { task: TaskDetails; onclose: () => void } = $props();
 
@@ -33,7 +34,6 @@
   let resume = $state<string | null>(old.resume_day ?? null);
 
   const names = $derived(weekdayNames());
-  const order = $derived(Array.from({ length: 7 }, (_, i) => (i + app.settings.week_start) % 7));
   const anchors = $derived([
     ['day', t('repeat.onDay', { n: dayNumber(day) })],
     ['last', t('repeat.lastDay')],
@@ -78,14 +78,7 @@
     <NumberField live min={1} max={366} value={every} onchange={(n) => (every = n)} />
   </label>
   {#if cycle === 'weekly'}
-    <div class="picks" role="group" aria-label={t('habit.days')}>
-      {#each order as d (d)}<button
-          type="button"
-          class="press"
-          aria-pressed={weekdays.includes(NAMES[d])}
-          onclick={() => (weekdays = weekdays.includes(NAMES[d]) ? weekdays.filter((x) => x !== NAMES[d]) : [...weekdays, NAMES[d]])}>{names[d]}</button
-        >{/each}
-    </div>
+    <WeekPicks picked={weekdays} ontoggle={(d) => (weekdays = weekdays.includes(d) ? weekdays.filter((x) => x !== d) : [...weekdays, d])} />
   {:else if cycle === 'monthly'}
     <div class="picks" role="radiogroup" aria-label={t('repeat.monthly')}>
       {#each anchors as [a, label] (a)}<button type="button" class="press" role="radio" aria-checked={anchor === a} onclick={() => (anchor = a)}>{label}</button>{/each}

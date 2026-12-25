@@ -5,6 +5,7 @@
 //! process stays, in the tray.
 
 use caliper_protocol::product;
+use serde_json::json;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::ptr::null;
@@ -12,7 +13,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Mutex, PoisonError};
 use std::time::Duration;
 use tauri::{
-    AppHandle, Manager, PhysicalPosition, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent,
+    AppHandle, Manager, PhysicalPosition, PhysicalSize, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent,
 };
 
 const LABEL: &str = "main";
@@ -93,10 +94,56 @@ fn create(app: &AppHandle) -> tauri::Result<WebviewWindow> {
     window = window.additional_browser_args(&format!("{BROWSER}{}", if low_memory { " --disable-gpu" } else { "" }));
     let window = window.build()?;
     set_icons(&window);
+    put_back(&window);
     if testing() {
         step_aside(&window)?;
     }
     Ok(window)
+}
+
+/// Where the window was the last time, in pixels of the screen.
+const PLACE: &str = "window";
+
+fn remember_place(window: &tauri::Window) {
+    let service = window.app_handle().state::<std::sync::Arc<crate::service::Service>>();
+    if window.is_minimized().unwrap_or(true) || !window.is_visible().unwrap_or(false) {
+        return;
+    }
+    let large = window.is_maximized().unwrap_or(false);
+    // Large, it still knows how it was before.
+    let mut place = service.recall(PLACE).filter(|_| large).unwrap_or_else(|| json!({}));
+    if !large {
+        let (Ok(at), Ok(size)) = (window.outer_position(), window.inner_size()) else { return };
+        place = json!({ "x": at.x, "y": at.y, "width": size.width, "height": size.height });
+    }
+    place["large"] = json!(large);
+    if service.recall(PLACE).as_ref() != Some(&place) {
+        service.remember(PLACE, &place);
+    }
+}
+
+/// To the same place in the same size, as long as a monitor is still there.
+fn put_back(window: &WebviewWindow) {
+    let service = window.state::<std::sync::Arc<crate::service::Service>>();
+    let Some(place) = service.recall(PLACE) else { return };
+    let number = |key: &str| place[key].as_i64().and_then(|n| i32::try_from(n).ok());
+    if let (Some(x), Some(y), Some(width), Some(height)) = (number("x"), number("y"), number("width"), number("height")) {
+        // The middle of the title bar, by which it can be moved.
+        let grip = (x + width / 2, y + 16);
+        let seen = window.available_monitors().is_ok_and(|all| {
+            all.iter().any(|m| {
+                let (at, size) = (m.work_area().position, m.work_area().size);
+                (at.x..at.x + size.width as i32).contains(&grip.0) && (at.y..at.y + size.height as i32).contains(&grip.1)
+            })
+        });
+        if seen && width > 0 && height > 0 {
+            let _ = window.set_position(PhysicalPosition::new(x, y));
+            let _ = window.set_size(PhysicalSize::new(width as u32, height as u32));
+        }
+    }
+    if place["large"] == true && !testing() {
+        let _ = window.maximize();
+    }
 }
 
 /// The icon of the program in the two sizes Windows shows for a window. Tauri
@@ -179,6 +226,10 @@ pub fn on_event(window: &tauri::Window, event: &WindowEvent) {
     if let WindowEvent::Resized(_) = event {
         crate::widget::update(window.app_handle());
     }
+    // Before it can be quit from the tray, the focus goes there.
+    if let (WindowEvent::Focused(false), LABEL) = (event, window.label()) {
+        remember_place(window);
+    }
     if let WindowEvent::ScaleFactorChanged { .. } = event {
         if let Some(window) = window.app_handle().get_webview_window(LABEL) {
             set_icons(&window);
@@ -189,6 +240,7 @@ pub fn on_event(window: &tauri::Window, event: &WindowEvent) {
             return;
         }
         api.prevent_close();
+        remember_place(window);
         let _ = window.hide();
         let app = window.app_handle().clone();
         crate::widget::update(&app);

@@ -172,6 +172,7 @@ export interface Timer {
   running: boolean;
   task_id?: string;
   title?: string;
+  project_id?: string;
   at_ms?: number;
   spent_ms?: number;
 }

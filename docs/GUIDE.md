@@ -29,8 +29,8 @@ reminder.
   estimates: drag tasks between them.
 - **Calendar** shows a day, a week or a month. Drag a block to another hour, pull its lower edge to
   change the estimate, or click an empty hour to write a task there.
-- **Boards** collect tasks by tag, project and state. Dragging a card into a panel gives it that
-  panel's tags.
+- **Boards** collect tasks by tag, project and state. Dragging a card into a column gives it that
+  column's tags.
 - **Inbox** holds tasks without a project.
 
 ## Track time
@@ -109,6 +109,7 @@ caliper-cli call get_report
 | **Alt+↑**, **Alt+↓** | Move the task |
 | **Del** | Delete it |
 | **Ctrl+Z** | Undo |
+| **Ctrl+Y** | Redo |
 
 Two more for all of Windows, to show Caliper and to write a task, can be set in **Settings**.
 

@@ -215,7 +215,11 @@
   </svelte:element>
 
   <div class="items">
-    {#if !task.parent_id}
+    {#if task.parent_id}
+      <button type="button" class="item parent" title={t('task.open')} onclick={() => app.open(task.parent_id!)}>
+        <Icon name="subtasks" /><span class="cut own-dir">{task.parent}</span>
+      </button>
+    {:else}
       <Menu items={projects} label={t('task.project')} class="item" end>
         <span style:color={app.colorOf(task.project_id)}><Icon name={task.project_id ? 'project' : 'inbox'} /></span>
         <span class="cut own-dir">{task.project ?? t('inbox')}</span>
@@ -316,7 +320,7 @@
           {#each task.subtasks as s (s.id)}
             <li>
               <Check small done={app.ticking.has(s.id) ? !s.done : !!s.done} onchange={(d) => app.setDone([s], d)} />
-              <span class={['own-dir', { done: s.done }]}>{s.title}</span>
+              <button type="button" class={['own-dir', { done: s.done }]} title={t('task.open')} onclick={() => app.open(s.id)}>{s.title}</button>
               <button type="button" class="icon-button" aria-label={t('task.delete')} title={t('task.delete')} onclick={() => app.remove([s.id])}><Icon name="close" size={18} /></button>
             </li>
           {/each}
@@ -420,7 +424,8 @@
   .notes + .items {
     border-top: 0;
   }
-  .items :global(.item) {
+  /* Not those of the menus in it. */
+  .items :global(.item:not([role])) {
     display: flex;
     align-items: center;
     gap: var(--space-3);
@@ -432,14 +437,14 @@
       background-color var(--smooth) var(--ease),
       scale var(--time-press) var(--spring-press);
   }
-  .items :global(button.item:active) {
+  .items :global(button.item:not([role]):active) {
     scale: 0.985;
     transition: scale var(--quick) var(--ease);
   }
-  .items :global(.item > svg) {
+  .items :global(.item:not([role]) > svg) {
     color: var(--text-2);
   }
-  .items :global(.item:not(.still):hover),
+  .items :global(.item:not(.still, [role]):hover),
   .items :global(.item[aria-expanded='true']) {
     background: var(--hover);
   }
@@ -546,9 +551,11 @@
   li:hover {
     background: var(--hover);
   }
-  li span {
+  li > .own-dir {
     flex: 1;
     min-width: 0;
+    align-self: stretch;
+    overflow-wrap: anywhere;
   }
   li .done {
     opacity: 0.45;

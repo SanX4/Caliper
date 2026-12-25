@@ -41,7 +41,7 @@
     {:else if b.kind === 'rule'}<hr />
     {:else if b.kind === 'code'}<pre dir="ltr">{b.text}</pre>
     {:else if b.kind === 'list'}
-      <ul dir="auto">
+      <ul dir="auto" style:--digits={Math.max(1, ...b.items.map((x) => String(x.mark ?? '').length))}>
         {#each b.items as item (item.line)}
           <li style:margin-inline-start={`${item.depth * 20}px`} class={{ checked: item.checked }}>
             {#if item.checked !== undefined}<input type="checkbox" checked={item.checked} aria-label={plain(item.parts)} onchange={() => onchange(tick(text, item.line))} />
@@ -83,7 +83,13 @@
     flex: 1;
     min-width: 0;
   }
+  /* As wide as the widest of them, so that all the texts begin below each
+     other. */
   .mark {
+    flex: none;
+    min-width: calc(var(--digits) * 1ch + 0.5ch);
+    text-align: end;
+    font-variant-numeric: tabular-nums;
     color: var(--text-2);
   }
   .checked .words {

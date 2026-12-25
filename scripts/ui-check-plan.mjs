@@ -39,6 +39,14 @@ const carry = async (from, to, dy = 0) => {
   await app.mouse('mouseReleased', end.x, end.y);
   await sleep(120);
 };
+const still = async (selector) => {
+  for (let last = null, i = 0; i < 40; i++) {
+    const now = JSON.stringify(await app.box(selector));
+    if (now === last) return;
+    last = now;
+    await sleep(80);
+  }
+};
 const shot = (name) => app.shot(join(root, `.cache/shots/plan-${name}.png`));
 const local = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const day = (n) => local(new Date(new Date().setHours(12) + n * 86400000));
@@ -125,10 +133,11 @@ try {
   await app.wait(`document.querySelectorAll('.panels section').length === 3 && document.querySelector('.panels .card')`);
   await carry(`[data-card="${draft}"] .title`, `.panels [data-drop="1"] header`);
   await until('a panel gives its tag', async () => (await task(draft)).tags?.includes('in progress'));
-  await sleep(200);
+  // It is taken once it lies still in its new column.
+  await still(`[data-card="${draft}"]`);
   await carry(`[data-card="${draft}"] .title`, `.panels [data-drop="2"] header`);
   await until('the last one completes', async () => (await task(draft)).done === true);
-  await sleep(200);
+  await still(`[data-card="${draft}"]`);
   await carry(`[data-card="${draft}"] .title`, `.panels [data-drop="0"] header`);
   await until('and back to the start takes both off', async () => !(await task(draft)).done && !(await task(draft)).tags);
   await shot('board');
@@ -136,7 +145,7 @@ try {
   await choose('Edit');
   await app.wait(`document.querySelectorAll('dialog[open] fieldset').length === 3`);
   await shot('board-edit');
-  await press('Add a panel');
+  await press('Add a column');
   await press('Save');
   await until('a panel can be added', () => app.js(`document.querySelectorAll('.panels section').length === 4`));
 
@@ -162,6 +171,13 @@ try {
   await app.click('.row .name');
   await until('a year of it can be seen', () => app.js(`document.querySelectorAll('.map [data-day]').length > 360`));
   await shot('habits');
+  await app.click('.row .icon-button[aria-haspopup], .row .icon-button');
+  await choose('Archive');
+  await until('a habit can be put away', () => app.js(`document.querySelectorAll('.page .row').length === 1 && !!document.querySelector('.page .old')`));
+  await app.click('.page .old');
+  await app.wait(`document.querySelector('.put-away .button')`);
+  await app.click('.put-away .button');
+  await until('and brought back', () => app.js(`document.querySelectorAll('.page .row').length === 2 && !document.querySelector('.page .old')`));
 
   // Notes
   await go('Notes', '.note.new textarea');
@@ -217,11 +233,18 @@ try {
   await sleep(200);
   await press('Trash');
   await app.wait(`[...document.querySelectorAll('main button')].some((e) => e.textContent.trim() === 'Empty the trash')`, 'a full trash');
+  await app.click('.tools .field');
+  await app.type('zz');
+  await until('the trash can be searched', () => app.js(`document.querySelector('.none')?.textContent.includes('Nothing')`));
+  await app.key('KeyA', 2);
+  await app.key('Backspace');
+  await until('and is whole again without leaving the field', () => app.js(`!!document.querySelector('.entry') && document.activeElement.matches('.tools .field')`));
   await press('Empty the trash');
   await app.wait(`document.querySelector('dialog[open]')`);
   check('emptying the trash asks first', (await app.rpc('search_tasks', { in_trash: true })).total === 1);
   await press('Delete for good');
   await until('and then does it', async () => (await app.rpc('search_tasks', { in_trash: true })).total === 0);
+  await until('an empty trash has nothing to search', () => app.js(`!document.querySelector('.tools') && !!document.querySelector('.none')`));
 
   // The other language, in a narrow window
   await app.rpc('set_settings', { language: 'fa', calendar: 'jalali', week_start: 6, theme: 'light' });

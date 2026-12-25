@@ -62,7 +62,7 @@
   </div>
 
   <form onsubmit={submit}>
-    <input class="field own-dir" bind:value={text} oninput={parse} placeholder={t('date.placeholder')} aria-label={t('task.due')} aria-invalid={wrong} />
+    <input class="field own-dir" bind:value={text} oninput={parse} placeholder={t('date.placeholder')} aria-label={t('date')} aria-invalid={wrong} />
     {#if wrong}<p class="note bad">{t('date.unreadable')}</p>
     {:else if read}<p class="note">{when(read, app.today.day)}</p>{/if}
   </form>
@@ -193,6 +193,6 @@
     background: var(--primary);
     color: var(--on-primary);
     font-weight: 600;
-    box-shadow: 0 0 0 2px var(--running);
+    box-shadow: none;
   }
 </style>

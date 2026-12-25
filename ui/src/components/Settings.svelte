@@ -1,7 +1,7 @@
 <script lang="ts">
   import { rpc, type Settings } from '../lib/api';
   import { app } from '../lib/app.svelte';
-  import { languageName, num, productName, productVersion, t, weekdayNames, type Key } from '../lib/i18n.svelte';
+  import { clockTime, languageName, num, productName, productVersion, t, weekdayNames, type Key } from '../lib/i18n.svelte';
   import Backups from './Backups.svelte';
   import Icon from './Icon.svelte';
   import Menu from './Menu.svelte';
@@ -11,7 +11,7 @@
 
   const s = $derived(app.settings);
   const names = $derived(weekdayNames());
-  const hour = (h: number) => num(`${h}:00`);
+  const hour = (h: number) => num(clockTime(h * 60));
 
   const SOURCE = 'https://github.com/SanX4/Caliper';
 
@@ -32,6 +32,7 @@
     ['Alt+\u2191\u2193', 'key.move'],
     ['Del', 'key.delete'],
     ['Ctrl+Z', 'undo.last'],
+    ['Ctrl+Y', 'redo'],
   ];
 
   async function startWithWindows(box: HTMLInputElement) {
@@ -147,8 +148,8 @@
   <section>
     <h2>{t('about')}</h2>
     <div class="row">
-      <span class="label"><bdi>{productName} {productVersion}</bdi><small>{t('about.license')}</small></span>
-      <button type="button" class="button press" onclick={() => app.run('open_path', { path: SOURCE })}>{t('about.source')}</button>
+      <span class="label"><span><bdi>{productName} {productVersion}</bdi></span><small>{t('about.license')}</small></span>
+      <button type="button" class="button" onclick={() => app.run('open_path', { path: SOURCE })}>{t('about.source')}</button>
     </div>
   </section>
 </div>

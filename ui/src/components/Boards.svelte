@@ -213,7 +213,10 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
-    padding: var(--space-2);
+    padding-block: var(--space-2);
+    padding-inline-start: var(--space-2);
+    /* The room kept for the scroll bar is the distance to the other side. */
+    scrollbar-gutter: stable;
     overflow-y: auto;
   }
   .new {

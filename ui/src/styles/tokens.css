@@ -8,7 +8,7 @@
   --floating: #ffffff;
   --text: #2c2c2c;
   --text-strong: #000000;
-  --text-2: rgb(44 44 44 / 0.66);
+  --text-2: rgb(44 44 44 / 0.71);
   --line: #d0d0d0;
   --divider: rgb(0 0 0 / 0.12);
   --ring: rgb(0 0 0 / 0.12);
@@ -42,7 +42,7 @@
   --warning: #ff9800;
   --success: #4caf50;
   /* The same three where they color small text. */
-  --danger-text: #c62828;
+  --danger-text: #b71c1c;
   --warning-text: #a85d00;
   --success-text: #2e7d32;
 
@@ -103,8 +103,9 @@
   --bleed: 8px;
   /* Buttons, fields and choices next to each other are equally high. */
   --control: 36px;
-  /* A page that is a column of rows is at most so wide. */
-  --page: 784px;
+  /* A page that is a column of rows is at most so wide: as much as there is
+     next to the sidebar when the window opens. */
+  --page: 808px;
   --scrollbar: 8px;
   /* The room kept for the scroll bar counts as distance to the side. What is
      left has room for the bleed. */

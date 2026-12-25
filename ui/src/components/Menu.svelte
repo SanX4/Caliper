@@ -78,10 +78,13 @@
     const { offsetWidth: w, offsetHeight: h } = panel;
     const rtl = document.documentElement.dir === 'rtl';
     const b = point ? new DOMRect(point.x, point.y) : button!.getBoundingClientRect();
-    const left = rtl !== end ? b.right - w : b.left;
     const gap = point ? 0 : 4;
     const fits = b.bottom + gap + h <= innerHeight - 8;
-    const below = up ? b.top - h - gap < 8 : fits || b.top < innerHeight - b.bottom;
+    const above = b.top - h - gap >= 8;
+    const below = up ? !above : fits || b.top < innerHeight - b.bottom;
+    // Where it would cover what was pressed, it stands beside it if it can.
+    const sides = fits || above ? [] : [b.left - gap - w, b.right + gap].filter((x) => x >= 8 && x + w <= innerWidth - 8);
+    const left = sides[0] ?? (rtl !== end ? b.right - w : b.left);
     const x = Math.max(8, Math.min(left, innerWidth - w - 8));
     const y = Math.max(8, Math.min(below ? b.bottom + gap : b.top - h - gap, innerHeight - h - 8));
     // It grows out of what was pressed.

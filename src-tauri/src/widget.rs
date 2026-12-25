@@ -21,7 +21,7 @@ use windows_sys::Win32::Graphics::Dwm::{
 };
 use windows_sys::Win32::Graphics::Gdi::{
     BeginPaint, BitBlt, CreateCompatibleBitmap, CreateCompatibleDC, CreateFontW, CreateSolidBrush, DeleteDC,
-    DeleteObject, DrawTextW, EndPaint, FillRect, GetMonitorInfoW, InvalidateRect, MonitorFromPoint, SelectObject,
+    DeleteObject, DrawTextW, EndPaint, FillRect, GetMonitorInfoW, GetTextFaceW, InvalidateRect, MonitorFromPoint, SelectObject,
     SetBkMode, SetTextColor, CLEARTYPE_QUALITY, DEFAULT_CHARSET, DT_CENTER, DT_END_ELLIPSIS, DT_LEFT,
     DT_NOPREFIX, DT_RIGHT, DT_RTLREADING, DT_SINGLELINE, DT_VCENTER, HDC, MONITORINFO,
     MONITOR_DEFAULTTONEAREST, PAINTSTRUCT, SRCCOPY, TRANSPARENT,
@@ -400,6 +400,22 @@ unsafe fn paint(window: HWND) {
     }
 }
 
+/// The icons of Windows 11, or those of Windows 10, which have the same numbers.
+fn icons(dc: HDC) -> &'static str {
+    const NEW: &str = "Segoe Fluent Icons";
+    static FACE: OnceLock<&str> = OnceLock::new();
+    FACE.get_or_init(|| unsafe {
+        let font = CreateFontW(0, 0, 0, 0, 400, 0, 0, 0, DEFAULT_CHARSET as u32, 0, 0, 0, 0, wide(NEW).as_ptr());
+        let before = SelectObject(dc, font);
+        let mut name = [0u16; 64];
+        let n = GetTextFaceW(dc, name.len() as i32, name.as_mut_ptr());
+        SelectObject(dc, before);
+        DeleteObject(font);
+        let name = String::from_utf16_lossy(&name[..n.max(0) as usize]);
+        if name.trim_end_matches('\0') == NEW { NEW } else { "Segoe MDL2 Assets" }
+    })
+}
+
 unsafe fn draw(dc: HDC, width: i32, height: i32, dpi: i32, view: &View, hover: Option<Part>) {
     let scale = |n: i32| n * dpi / 96;
     let card = color::get("card", view.dark, None);
@@ -441,13 +457,12 @@ unsafe fn draw(dc: HDC, width: i32, height: i32, dpi: i32, view: &View, hover: O
             fill(RECT { left: middle - half, right: middle + half, top: inset, bottom: height - inset }, tone("hover"));
         }
     }
-    const ICONS: &str = "Segoe Fluent Icons";
     if view.task.is_some() {
-        // A ring that becomes a tick, and the usual two for the timer.
-        let tick = if hover == Some(Part::Check) { "\u{e73e}" } else { "\u{ea3a}" };
-        text(tick, check, tone("text-2"), (ICONS, 18, 400), DT_CENTER);
-        let (glyph, color) = if view.running { ("\u{e769}", "running") } else { ("\u{e768}", "brand") };
-        text(glyph, play, tone(color), (ICONS, 18, 400), DT_CENTER);
+        // The box of the app, which gets its tick, and the usual two for the timer.
+        let tick = if hover == Some(Part::Check) { "\u{e73a}" } else { "\u{e739}" };
+        text(tick, check, tone("text-2"), (icons(dc), 18, 400), DT_CENTER);
+        let (glyph, color) = if view.running { ("\u{f8ae}", "running") } else { ("\u{f5b0}", "brand") };
+        text(glyph, play, tone(color), (icons(dc), 18, 400), DT_CENTER);
     }
     let side = if view.rtl { DT_RIGHT } else { DT_LEFT } | DT_END_ELLIPSIS;
     let reading = |t: &str| if is_rtl(t) { DT_RTLREADING } else { 0 };

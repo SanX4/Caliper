@@ -29,8 +29,9 @@
 </div>
 
 <style>
+  /* In the middle of the page, as the bar for the selected tasks. */
   .toasts {
-    position: fixed;
+    position: absolute;
     z-index: 20;
     bottom: var(--space-4);
     inset-inline: 0;
@@ -48,7 +49,7 @@
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    max-width: min(560px, calc(100vw - 32px));
+    max-width: min(560px, calc(100% - 2 * var(--space-4)));
     min-height: 48px;
     padding: 6px var(--space-2);
     padding-inline-start: var(--space-4);

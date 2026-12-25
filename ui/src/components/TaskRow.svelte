@@ -19,6 +19,8 @@
   const spent = $derived(active ? app.elapsed / 60000 : (task.spent_min ?? 0));
   /** On other screens than these two, the day has to be said. */
   const dated = $derived(app.route.view === 'today' || app.route.view === 'upcoming');
+  /** The screen says already where its tasks are. */
+  const home = $derived(app.route.view === 'inbox' || app.route.view === 'project');
   const dueNow = $derived(task.due?.slice(0, 10) === app.today.day);
   const deadline = $derived(task.deadline?.slice(0, 10) ?? '');
 
@@ -84,7 +86,7 @@
       {/if}
       {#if task.parent}
         <span><Icon name="subtasks" size={14} /><span class="cut own-dir">{task.parent}</span></span>
-      {:else}
+      {:else if !home}
         <span><i style:color={app.colorOf(task.project_id)}><Icon name={task.project_id ? 'project' : 'inbox'} size={14} /></i><span class="cut own-dir">{task.project ?? t('inbox')}</span></span>
       {/if}
       {#each task.tags ?? [] as name (name)}<span><i class="tag"><Icon name="tag" size={14} /></i><span class="cut own-dir">{name}</span></span>{/each}
@@ -172,6 +174,10 @@
     font-size: var(--size-1);
     line-height: var(--high-1);
     color: var(--text-2);
+  }
+  /* The title stands in the middle then. */
+  .where:not(:has(*)) {
+    display: none;
   }
   .where > span {
     display: flex;

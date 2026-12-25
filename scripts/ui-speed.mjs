@@ -29,7 +29,7 @@ try {
   const ms = await app.js(`(async () => {
     const first = document.querySelector('[data-tasks] .check'), id = first.closest('[data-id]').dataset.id, t = performance.now();
     first.click();
-    while (!document.querySelector('[data-id="' + id + '"]')?.closest('section')?.matches('[aria-label="Completed Tasks"]')) await new Promise((r) => requestAnimationFrame(r));
+    while (!document.querySelector('[data-id="' + id + '"]')?.closest('section')?.matches('[aria-label="Completed tasks"]')) await new Promise((r) => requestAnimationFrame(r));
     return performance.now() - t;
   })()`);
   console.log(`ticking one off until it is in Done: ${ms.toFixed(0)} ms, of which 260 ms are the animation`);

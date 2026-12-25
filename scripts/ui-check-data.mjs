@@ -20,7 +20,7 @@ for (const f of json) writeFileSync(join(home, f), JSON.stringify(settings({ a: 
 const toml = (command) => `model = "x"\n\n[mcp_servers.${id}]\ncommand = '${command}'\nargs = ["mcp"]\n\n[mcp_servers.z]\ncommand = 'other.exe'\n`;
 writeFileSync(join(home, '.codex/config.toml'), toml('old.exe'));
 
-const app = await launch({ name: 'ui-check-data', port: 9355, profile, more });
+let app = await launch({ name: 'ui-check-data', port: 9355, profile, more });
 const failed = [];
 const check = (name, ok, more = '') => {
   console.log(ok ? '  ok ' : 'FAIL ', name, ok ? '' : more);
@@ -129,6 +129,19 @@ try {
     await until('in Persian the tick is on the right', async () => (await app.rpc('search_tasks', { query: '\u06a9\u062a\u0627\u0628', status: 'done' })).tasks.length === 1);
   }
   check('no errors in the console', !app.problems.length, app.problems.join('\n').slice(0, 900));
+  // The window
+  const again = async () => {
+    await app.close();
+    app = await launch({ name: 'ui-check-data', port: 9355, profile, more, keep: true });
+  };
+  const size = () => app.js(`Math.round(innerWidth * devicePixelRatio) + ' ' + Math.round(innerHeight * devicePixelRatio)`);
+  await again();
+  const first = await size();
+  widget('-Width', '1111', '-Height', '777');
+  const chosen = await size();
+  widget('-Close');
+  await again();
+  check('the window comes back in the size it had', chosen !== first && (await size()) === chosen, `${first}, ${chosen}, ${await size()}`);
 } catch (e) {
   await shot('failed').catch(() => {});
   check('ran to the end', false, e.message);

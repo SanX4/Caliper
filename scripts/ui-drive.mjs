@@ -106,7 +106,7 @@ export async function launch({ name = 'ui', port = 9333, profile = 'release', ke
     await mouse('mouseMoved', b.x, b.y);
   };
   const type = (text) => send('Input.insertText', { text });
-  const CODES = { Enter: 13, Escape: 27, ' ': 32, ArrowUp: 38, ArrowDown: 40, Delete: 46, Tab: 9 };
+  const CODES = { Backspace: 8, Enter: 13, Escape: 27, ' ': 32, ArrowUp: 38, ArrowDown: 40, Delete: 46, Tab: 9 };
   /** key('KeyK', 2): modifiers are alt 1, ctrl 2, shift 8. */
   const key = async (k, modifiers = 0) => {
     const letter = /^Key(.)$/.exec(k)?.[1];

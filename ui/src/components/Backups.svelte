@@ -3,7 +3,7 @@
   import type { Backup } from '../lib/api';
   import { app } from '../lib/app.svelte';
   import { flow } from '../lib/flow.svelte';
-  import { languageList, num, productName, t, type Key } from '../lib/i18n.svelte';
+  import { languageList, num, productName, t, tn, type Key } from '../lib/i18n.svelte';
   import { live } from '../lib/live.svelte';
   import Dialog from './Dialog.svelte';
 
@@ -50,7 +50,7 @@
     if (!done) return;
     if (done.restored) return app.say(t('backup.restored'));
     const n = (done.added?.tasks ?? 0) + (done.added?.archived ?? 0);
-    app.say(Object.keys(done.added ?? {}).length ? t('import.done', { n }) : t('import.nothing'));
+    app.say(Object.keys(done.added ?? {}).length ? tn('import.done', n) : t('import.nothing'));
     const left = Object.keys(done.left_out ?? {}).map((k) => t(`import.left.${k}` as Key));
     if (left.length) app.say(t('import.leftOut', { what: languageList(left) }), { bad: true });
   }

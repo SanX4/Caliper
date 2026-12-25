@@ -154,6 +154,8 @@
   .head,
   .foot {
     display: grid;
+    /* A long name is cut off and stays in the middle. */
+    grid-template-columns: minmax(0, 1fr);
     justify-items: center;
     align-content: center;
     gap: var(--space-2);

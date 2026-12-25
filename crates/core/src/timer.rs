@@ -158,14 +158,14 @@ pub fn status(cx: &Cx) -> Result<Value> {
         .prepare_cached(
             "SELECT title, (SELECT coalesce(sum(ms), 0) FROM time_spent WHERE task_id = t.id),
                     (SELECT coalesce(sum(ms), 0) FROM time_spent WHERE task_id = t.id AND day = ?2),
-                    estimate_ms
+                    estimate_ms, project_id
              FROM task t WHERE id = ?1",
         )?
         .query_row([&run.task_id, &day], |r| {
-            Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?, r.get::<_, i64>(2)?, r.get::<_, i64>(3)?))
+            Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?, r.get::<_, i64>(2)?, r.get::<_, i64>(3)?, r.get::<_, Option<String>>(4)?))
         })
         .optional()?;
-    let Some((title, total, today, estimate)) = row else {
+    let Some((title, total, today, estimate, project)) = row else {
         return Ok(json!({ "running": false }));
     };
     let open = cx.now.ms - run.booked_to;
@@ -174,6 +174,7 @@ pub fn status(cx: &Cx) -> Result<Value> {
         "running": true,
         "task_id": run.task_id,
         "title": title,
+        "project_id": project,
         "since": local_text(cx, run.started_at),
         "spent_min": minutes(total + open),
         "spent_today_min": minutes(today + open),

@@ -47,6 +47,7 @@ try {
   await add('Loose one', 'Loose two');
   await until('new tasks go where they were written', async () => (await view('inbox')).tasks.length === 2 && (await titles()).length === 2);
   check('without a date', !(await view('inbox')).tasks[0].due);
+  check('the inbox does not name itself in every row', !(await app.js(`document.querySelector('[data-tasks] .where')?.innerText.trim()`)));
 
   await app.click('.new-projects');
   await app.wait(`document.querySelector('dialog[open] form .field')`);

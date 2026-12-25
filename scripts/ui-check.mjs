@@ -144,6 +144,18 @@ try {
   await app.click('.toast .undo');
   await until('Undo in the message restores them', async () => (await today()).tasks.length === 4);
 
+  // A message about what has been taken back meanwhile has nothing to undo.
+  await sleep(300);
+  await app.click(`${row(now[1])} .title`, 0, 'right');
+  await app.wait(`document.querySelector('.panel:popover-open .item')`);
+  check('a menu does not scroll sideways', await app.js(`[...document.querySelectorAll('.panel:popover-open')].every((e) => e.scrollWidth <= e.clientWidth)`));
+  await app.js(`[...document.querySelectorAll('.panel:popover-open .item')].find((e) => e.textContent.includes('Delete')).click()`);
+  await app.wait(`document.querySelector('.toast .undo')`);
+  await app.key('KeyZ', 2);
+  await until('Ctrl+Z takes its message along', () => app.js(`!document.querySelector('.toast .undo') && [...document.querySelectorAll('.toast')].some((e) => e.textContent.includes('Undone'))`));
+  check('and the task is there', (await today()).tasks.length === 4);
+  await sleep(300);
+
   // Details
   await app.click(`${row(now[0])} .title`);
   await app.wait(`document.querySelector('.details .items')`);
@@ -171,6 +183,10 @@ try {
   await app.type('Part one');
   await app.key('Enter');
   await until('a subtask is added', async () => (await app.rpc('get_task', { id: now[0] })).subtasks?.[0]?.title === 'Part one');
+  await app.click('.details li .own-dir');
+  await until('a subtask opens', () => app.js(`document.querySelector('.details .title textarea')?.value === 'Part one' && document.querySelector('.details .parent')?.textContent.includes('Renamed')`));
+  await app.click('.details .parent');
+  await until('and leads back to its task', () => app.js(`document.querySelector('.details .title textarea')?.value === 'Renamed'`));
   await app.click('#notes');
   await app.type('A note');
   await app.key('Escape');
@@ -190,6 +206,53 @@ try {
   await until('a task from outside appears', async () => (await titles()).includes('From outside'));
   await app.click('.toast:last-child .undo');
   await until('and one click takes it back', async () => (await today()).tasks.length === count);
+
+  // A form has the keyboard for itself.
+  await sleep(300);
+  await app.click('.new-tags');
+  await app.wait(`document.querySelector('dialog[open] .buttons button')`);
+  await app.js(`document.querySelector('dialog[open] .buttons button').focus()`);
+  await app.key('KeyN');
+  await app.key('KeyK', 2);
+  await sleep(200);
+  check('keys of the page rest while a form is open', await app.js(`document.querySelectorAll('dialog[open]').length === 1`));
+  await app.key('Escape');
+  await until('Esc closes the form', () => app.js(`!document.querySelector('dialog[open]')`));
+  await sleep(250);
+
+  // What the program refuses
+  await app.js(`(() => { const real = window.fetch; window.back = () => (window.fetch = real);
+    window.fetch = (u, o) => /ipc\\.localhost\\/rpc/.test(String(u))
+      ? Promise.resolve(new Response(JSON.stringify({ code: 'internal', message: 'no luck' }), { headers: { 'Tauri-Response': 'error', 'content-type': 'application/json' } }))
+      : real(u, o); })()`);
+  await app.key('KeyB', 2);
+  await until('a failure is told', () => app.js(`[...document.querySelectorAll('.toast.bad')].some((e) => e.textContent.includes('no luck'))`));
+  await app.js(`document.querySelectorAll('nav .link')[1].click()`);
+  await until('and a page that cannot be read says so', () => app.js(`!!document.querySelector('.message .button')`));
+  await app.js(`window.back(), document.querySelector('.message .button').click()`);
+  await until('trying again brings it back', () => app.js(`!document.querySelector('.message .button')`));
+  check('with the settings that are kept', (await app.js(`!document.querySelector('.side').inert`)) && (await app.rpc('get_settings')).sidebar_open);
+  await app.click('nav .link');
+  await sleep(300);
+
+  // A row goes further than what is in sight
+  const { tasks: many } = await app.rpc('add_tasks', { tasks: Array.from({ length: 24 }, (_, i) => ({ title: `Row ${i}`, due: 'today' })) });
+  await app.wait(`document.querySelectorAll('[data-tasks] [data-id]').length > 24`);
+  await sleep(300);
+  const high = await app.js(`innerHeight`);
+  await app.js(`document.querySelector('${row('ID')}'.replace('ID', '${many[0].id}')).scrollIntoView({ block: 'center' })`);
+  const start = await app.box(`${row(many[0].id)} .title`);
+  await app.mouse('mouseMoved', start.x, start.y);
+  await app.mouse('mousePressed', start.x, start.y);
+  // In large steps, as a quick hand does.
+  for (let i = 1; i <= 3; i++) await app.mouse('mouseMoved', start.x, start.y + ((high - 6 - start.y) * i) / 3, { buttons: 1 });
+  await app.wait(`(() => { const s = document.querySelector('.scroll'); return s.scrollTop + s.clientHeight >= s.scrollHeight - 80; })()`, 'the end of the list');
+  check('the page does not get wider meanwhile', await app.js(`document.querySelector('.scroll').offsetHeight === document.querySelector('.scroll').clientHeight`));
+  await app.mouse('mouseReleased', start.x, high - 6);
+  await until('a row can be carried to the end of a long list', async () => (await today()).tasks.at(-1).id === many[0].id);
+  await app.rpc('delete_tasks', { ids: many.map((x) => x.id) });
+  await until('the long list is gone', async () => (await titles()).length < 10);
+  await sleep(300);
 
   // The rest of the window
   await app.key('KeyK', 2);

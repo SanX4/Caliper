@@ -11,7 +11,7 @@
   /** Lines at round amounts, at most four of them. */
   const step = $derived(STEPS.find((s) => most / s <= 4) ?? Math.ceil(most / 4));
   const top = $derived(Math.max(step, Math.ceil(most / step) * step));
-  const lines = $derived(Array.from({ length: Math.round(top / step) }, (_, i) => (i + 1) * step));
+  const lines = $derived(Array.from({ length: most ? Math.round(top / step) : 0 }, (_, i) => (i + 1) * step));
   let width = $state(0);
   /** Names that would run into each other are left out. */
   const every = $derived.by(() => {

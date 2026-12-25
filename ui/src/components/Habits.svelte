@@ -15,6 +15,8 @@
 
   const data = live<Data>(() => ['manage_habits', {}]);
   const habits = $derived((data.value?.habits ?? []).filter((h) => !h.archived));
+  const archived = $derived((data.value?.habits ?? []).filter((h) => h.archived));
+  let all = $state(false);
   const watch = $derived(data.value?.watch);
   const days = $derived(Array.from({ length: 7 }, (_, i) => addDays(app.today.day, i - 6)));
   let opened = $state<string | null>(null);
@@ -23,10 +25,11 @@
   let list = $state<HTMLElement>();
   flow(
     () => list,
-    'li, .year',
+    'li, .year, .old',
     () => {
-      void [data.value, opened, year.value];
-      return locale.language;
+      void [data.value, opened, year.value, all];
+      // Nothing comes in softly when the screen itself does.
+      return [!data.value, locale.language].join();
     },
   );
 
@@ -57,13 +60,13 @@
     `${t(h.direction === 'avoid' ? 'habit.lessThan' : 'habit.goalOf', { n: show(h, h.goal) })}${h.weekdays.length < 7 ? ` (${languageList(h.weekdays)})` : ''}`;
   const actions = (h: Habit): MenuItem[] => [
     { label: t('edit'), icon: 'edit', run: () => (editing = h) },
-    { label: t('project.archive'), icon: 'archive', run: () => void app.run('manage_habits', { update: [{ id: h.id, archived: true }] }) },
+    { label: t('project.archive'), icon: 'archive', run: () => void app.archive('habit', h.id, h.title) },
     'line',
     { label: t('task.delete'), icon: 'trash', danger: true, run: () => void app.run('manage_habits', { delete: [h.id] }) },
   ];
 </script>
 
-<div class="page">
+<div class="page" bind:this={list}>
   {#if data.value && !habits.length}
     <div class="empty">
       <span><Icon name="habits" size={56} /></span>
@@ -76,7 +79,7 @@
       <button type="button" class="button new-habit" onclick={() => (editing = 'new')}><Icon name="plus" size={18} />{t('habit.new')}</button>
       <span class="week" aria-hidden="true">{#each days as d (d)}<span class={{ today: d === app.today.day }}>{weekdayShort(d, true)}<b>{dayNumber(d)}</b></span>{/each}</span>
     </div>
-    <ul bind:this={list}>
+    <ul>
       {#each habits as h (h.id)}
         <li data-flow={h.id}>
           <div class="row">
@@ -109,6 +112,19 @@
         </li>
       {/each}
     </ul>
+  {/if}
+  {#if archived.length}
+    <button type="button" class="old" aria-expanded={all} onclick={() => (all = !all)}><i class={{ closed: !all }}><Icon name="down" /></i>{t('habit.archived')}<small>{num(archived.length)}</small></button>
+    {#if all}
+      <ul>
+        {#each archived as h (h.id)}
+          <li class="put-away" data-flow={h.id}>
+            <span class="cut own-dir">{h.title}</span>
+            <button type="button" class="button" onclick={() => app.run('manage_habits', { update: [{ id: h.id, archived: false }] })}><Icon name="unarchive" size={18} />{t('restore')}</button>
+          </li>
+        {/each}
+      </ul>
+    {/if}
   {/if}
 </div>
 
@@ -246,6 +262,39 @@
   }
   .year {
     padding: var(--space-1) 0 var(--space-4);
+  }
+  .old {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    height: 44px;
+    margin-top: var(--space-4);
+    font-weight: 600;
+    color: var(--text-2);
+  }
+  .old:hover {
+    color: var(--text-strong);
+  }
+  .old small {
+    margin-inline-start: calc(-1 * var(--space-1));
+    font-weight: 400;
+  }
+  i {
+    transition: transform var(--time-slide) var(--spring-slide);
+  }
+  .closed {
+    transform: rotate(-90deg);
+  }
+  :global([dir='rtl']) .closed {
+    transform: rotate(90deg);
+  }
+  .put-away {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    min-height: 52px;
+    padding-inline-start: var(--indent);
   }
   .empty {
     text-wrap: balance;

@@ -1,10 +1,11 @@
 <script lang="ts">
   import type { Habit } from '../lib/api';
   import { app } from '../lib/app.svelte';
-  import { t, weekdayNames } from '../lib/i18n.svelte';
+  import { t } from '../lib/i18n.svelte';
   import Dialog from './Dialog.svelte';
   import NumberField from './NumberField.svelte';
   import Segments from './Segments.svelte';
+  import WeekPicks from './WeekPicks.svelte';
 
   let { habit, taken, onclose }: { habit: Habit | null; taken: Habit[]; onclose: () => void } = $props();
 
@@ -16,8 +17,6 @@
   let direction = $state(start?.direction ?? 'build');
   let goal = $state(start?.goal ?? 1);
   let weekdays = $state(start ? [...start.weekdays] : [...NAMES]);
-  const names = $derived(weekdayNames());
-  const order = $derived(Array.from({ length: 7 }, (_, i) => (i + app.settings.week_start) % 7));
   const used = $derived(taken.some((h) => h.id !== start?.id && h.title.trim().toLowerCase() === title.trim().toLowerCase()));
 
   function choose(k: Habit['kind']) {
@@ -46,9 +45,7 @@
     <span>{t(direction === 'avoid' ? 'habit.limit' : 'habit.goal')} ({t(kind === 'time' ? 'habit.minutes' : 'habit.times')})</span>
     <NumberField live width={96} min={1} max={100000} value={goal} onchange={(n) => (goal = n)} />
   </label>
-  <div class="picks" role="group" aria-label={t('habit.days')}>
-    {#each order as d (d)}<button type="button" class="press" aria-pressed={weekdays.includes(NAMES[d])} onclick={() => toggle(NAMES[d])}>{names[d]}</button>{/each}
-  </div>
+  <WeekPicks picked={weekdays} ontoggle={toggle} />
 </Dialog>
 
 <style>

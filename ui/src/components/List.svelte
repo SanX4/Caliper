@@ -3,10 +3,11 @@
   import { untrack } from 'svelte';
   import type { Task } from '../lib/api';
   import { app, type Group } from '../lib/app.svelte';
+  import { pull } from '../lib/drag';
   import { finish } from '../lib/finish';
   import { flow, putDown } from '../lib/flow.svelte';
   import { sectionMenu } from '../lib/places';
-  import { duration, locale, num, t, type Key } from '../lib/i18n.svelte';
+  import { clockTime, dayText, duration, locale, num, t, when, type Key } from '../lib/i18n.svelte';
   import Icon from './Icon.svelte';
   import Menu from './Menu.svelte';
   import Rows from './Rows.svelte';
@@ -25,7 +26,9 @@
   const end = $derived(finish(app.today.tasks, left, now));
   const until = $derived.by(() => {
     const d = new Date(end.at);
-    return num(`${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`);
+    const [day, today] = [dayText(d), dayText(new Date(now))];
+    const time = clockTime(d.getHours() * 60 + d.getMinutes());
+    return day === today ? num(time) : when(`${day}T${time}`, today);
   });
   $effect(() => {
     if (!here || left <= 0) return;
@@ -71,18 +74,38 @@
     const startY = e.clientY;
     const el = e.currentTarget as HTMLElement;
     const { tasks } = group;
-    const count = tasks.length;
+    const last = tasks.length - 1;
+    const page = el.closest('.scroll')!;
+    const scrolled = page.scrollTop;
+    let y = startY;
+    let frame = 0;
+    /** Not far out of the list, which would make the page longer. */
+    const follow = () => {
+      const dy = Math.max(-(from + 1) * ROW, Math.min((last - from + 1) * ROW, y - startY + page.scrollTop - scrolled));
+      drag = { id, group: group.key, from, dy, to: Math.max(0, Math.min(last, from + Math.round(dy / ROW))) };
+    };
+    const scroll = () => {
+      frame = requestAnimationFrame(scroll);
+      const { top, bottom } = page.getBoundingClientRect();
+      page.scrollTop += pull(y, top, bottom);
+    };
     const moved = (m: PointerEvent) => {
-      const dy = m.clientY - startY;
-      if (!drag && Math.abs(dy) < 5) return;
-      if (!drag) el.setPointerCapture(e.pointerId);
-      drag = { id, group: group.key, from, dy, to: Math.max(0, Math.min(count - 1, from + Math.round(dy / ROW))) };
+      y = m.clientY;
+      if (!drag) {
+        if (Math.abs(y - startY) < 5) return;
+        el.setPointerCapture(e.pointerId);
+        page.addEventListener('scroll', follow);
+        frame = requestAnimationFrame(scroll);
+      }
+      follow();
     };
     const stop = async (u: Event) => {
-      el.removeEventListener('pointermove', moved);
-      el.removeEventListener('pointerup', stop);
-      el.removeEventListener('pointercancel', stop);
+      window.removeEventListener('pointermove', moved);
+      window.removeEventListener('pointerup', stop);
+      window.removeEventListener('pointercancel', stop);
       window.removeEventListener('keydown', cancel, true);
+      page.removeEventListener('scroll', follow);
+      cancelAnimationFrame(frame);
       if (!drag) return;
       const { to } = drag;
       // The click that ends a drag must not open the task.
@@ -99,9 +122,9 @@
       if (!stays) await place(group, id, others, to);
     };
     const cancel = (k: KeyboardEvent) => k.key === 'Escape' && (k.stopPropagation(), stop(new Event('pointercancel')));
-    el.addEventListener('pointermove', moved);
-    el.addEventListener('pointerup', stop);
-    el.addEventListener('pointercancel', stop);
+    window.addEventListener('pointermove', moved);
+    window.addEventListener('pointerup', stop);
+    window.addEventListener('pointercancel', stop);
     window.addEventListener('keydown', cancel, true);
   }
 

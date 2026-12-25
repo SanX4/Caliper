@@ -24,6 +24,7 @@ const NAMES = {
   forward: 'chevron_right',
   back: 'chevron_left',
   undo: 'undo',
+  redo: 'redo',
   trash: 'delete_forever',
   repeat: 'repeat',
   note: 'chat',

@@ -90,9 +90,9 @@
   .state,
   .line .button {
     min-width: 96px;
-    text-align: center;
   }
   .state {
+    text-align: end;
     color: var(--text-2);
   }
   .ok {

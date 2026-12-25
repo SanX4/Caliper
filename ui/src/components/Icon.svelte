@@ -3,7 +3,7 @@
   import PATHS from '../assets/icons.json';
 
   export type IconName = keyof typeof PATHS;
-  const FLIPS = new Set<IconName>(['panel', 'forward', 'back', 'undo', 'note', 'send', 'subtasks', 'project', 'tag', 'sidebar']);
+  const FLIPS = new Set<IconName>(['panel', 'forward', 'back', 'undo', 'redo', 'note', 'send', 'subtasks', 'project', 'tag', 'sidebar']);
 </script>
 
 <script lang="ts">

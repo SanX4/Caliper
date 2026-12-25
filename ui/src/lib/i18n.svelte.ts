@@ -72,8 +72,18 @@ export function addDays(day: string, n: number): string {
 }
 export const timeOf = (text: string) => (text.length > 10 ? text.slice(11, 16) : '');
 
+/** Minutes since midnight as a due date has them: "09:30". */
+export const clockTime = (minutes: number) => [Math.floor(minutes / 60), minutes % 60].map((n) => String(n).padStart(2, '0')).join(':');
+
+const yearOf = (day: string) => formatter({ year: 'numeric' }).formatToParts(parseDay(day)).find((p) => p.type === 'year')?.value;
+/** Says the year of a day that is in another one and not near. */
+function dated(day: string, text: string): string {
+  const now = dayText(new Date());
+  const far = Math.abs(parseDay(day).getTime() - parseDay(now).getTime()) > 180 * 86400000;
+  return far && yearOf(day) !== yearOf(now) ? `${text} ${yearOf(day)}` : text;
+}
 export const longDay = (day: string) =>
-  format(parseDay(day), { weekday: 'long', day: 'numeric', month: 'long' }).replace('\u060c', '');
+  dated(day, format(parseDay(day), { weekday: 'long', day: 'numeric', month: 'long' }).replace('\u060c', ''));
 /** "January 2026". Windows puts the year of the Persian calendar first and adds
     eras, which nobody writes. */
 export const monthTitle = (day: string) => {
@@ -86,7 +96,7 @@ export const languageList = (weekdays: string[]) => {
   // Persian has no comma before its "and".
   return new Intl.ListFormat(tag(), { type: 'unit', style: 'short' }).format(names).replace(/\u060c(?= \u0648 )/, '');
 };
-export const shortDay = (day: string) => format(parseDay(day), { day: 'numeric', month: 'short' });
+export const shortDay = (day: string) => dated(day, format(parseDay(day), { day: 'numeric', month: 'short' }));
 /** "21 – 27 Dec". The month is only said twice where there are two. */
 export const spanTitle = (from: string, to: string) => `${parts(from).month === parts(to).month ? dayNumber(from) : shortDay(from)} \u2013 ${shortDay(to)}`;
 export const weekdayLong = (day: string) => format(parseDay(day), { weekday: 'long' });
@@ -113,7 +123,7 @@ export function relativeDay(day: string, today: string): string {
   if (day === addDays(today, 1)) return t('tomorrow');
   if (day === addDays(today, -1)) return t('yesterday');
   const near = day > today && day < addDays(today, 7);
-  return format(parseDay(day), near ? { weekday: 'long' } : { day: 'numeric', month: 'short' });
+  return near ? weekdayLong(day) : shortDay(day);
 }
 
 export function when(text: string, today: string): string {

@@ -353,6 +353,10 @@ fn timer_books_time_and_ignores_sleep() {
     }
     let shown = app.user("timer", json!({}));
     assert!((shown["spent_min"].as_f64().unwrap() - 5.0).abs() < 0.1, "{shown}");
+    assert_eq!(shown["project_id"], json!(null), "{shown}");
+    let project = app.user("manage_projects", json!({ "create": [{ "title": "Book" }] }))["projects"][0]["id"].clone();
+    app.user("update_tasks", json!({ "tasks": [{ "id": id, "project": "Book" }] }));
+    assert_eq!(app.user("timer", json!({}))["project_id"], project);
     app.pass(3 * 3600); // Asleep.
     app.store.checkpoint().unwrap();
     app.pass(60);

@@ -131,10 +131,11 @@
   }
   .colors {
     display: grid;
-    grid-template-columns: repeat(6, 1fr);
+    grid-template-columns: repeat(6, auto);
+    justify-content: space-between;
     gap: var(--space-2);
-    margin-top: var(--space-4);
-    justify-items: center;
+    /* The first and the last end where the fields do. */
+    margin: var(--space-4) -3px 0;
   }
   .colors input {
     position: absolute;

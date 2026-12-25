@@ -1,7 +1,7 @@
 <script lang="ts">
   import { app } from '../lib/app.svelte';
   import { duration, longDay, t, type Key } from '../lib/i18n.svelte';
-  import { projectMenu, tagMenu } from '../lib/places';
+  import { FULL, projectMenu, tagMenu } from '../lib/places';
   import Icon, { type IconName } from './Icon.svelte';
   import Menu from './Menu.svelte';
   import PlayPause from './PlayPause.svelte';
@@ -13,12 +13,7 @@
     return { icon: r.view, title: t(r.view as Key), color: 'var(--primary)' };
   });
   const menu = $derived(app.route.view === 'project' ? projectMenu(app.route.id) : app.route.view === 'tag' ? tagMenu(app.route.id) : null);
-  /** Screens that take the whole width. The title stands over the first edge
-      of what is below it, so in a column it moves in with it. */
-  const FULL = new Set<string>(['planner', 'calendar', 'boards', 'focus']);
   const running = $derived(app.timer.running);
-  /** The running task, as far as it is known here: for the color of its project. */
-  const task = $derived([...app.visible, ...app.today.tasks, ...app.today.overdue].find((x) => x.id === app.timer.task_id));
 
   const focusLeft = $derived.by(() => {
     const { active, length_ms, elapsed_ms = 0 } = app.focus;
@@ -31,6 +26,8 @@
   }
 </script>
 
+<!-- The title stands over the first edge of what is below it, so in a column it
+     moves in with it. -->
 <header class={{ wide: FULL.has(app.route.view) }}>
   {#if !app.sidebar || app.narrow}
     <button type="button" class="icon-button" aria-label={t('sidebar.toggle')} title={`${t('sidebar.toggle')} (Ctrl+B)`} onclick={() => app.toggleSidebar()}><Icon name="sidebar" /></button>
@@ -48,14 +45,9 @@
       <div class="name">
         <button type="button" class="now press" title={app.timer.title} onclick={() => app.open(app.timer.task_id!)}>
           <span class="cut own-dir">{app.timer.title}</span>
-          <span class="project" style:color={app.colorOf(task?.project_id)}><Icon name={task?.project_id ? 'project' : 'inbox'} size={14} /></span>
+          <span class="project" style:color={app.colorOf(app.timer.project_id)}><Icon name={app.timer.project_id ? 'project' : 'inbox'} size={14} /></span>
         </button>
       </div>
-    {/if}
-    {#if app.route.view !== 'focus'}
-      <button type="button" class={['icon-button', 'focus', { on: app.focus.active }]} aria-label={t('focus')} title={t('focus')} onclick={() => app.go({ view: 'focus' })}>
-        <Icon name="focus" />{#if focusLeft}<span>{focusLeft}</span>{/if}
-      </button>
     {/if}
     <button
       type="button"
@@ -66,6 +58,11 @@
       onclick={toggle}><PlayPause playing={running} /></button
     >
     <button type="button" class="icon-button new" aria-label={t('add.label')} title={`${t('add.label')} (N)`} onclick={() => (app.adding = true)}><Icon name="plus" size={24} /></button>
+    {#if app.route.view !== 'focus'}
+      <button type="button" class={['icon-button', 'focus', { on: app.focus.active }]} aria-label={t('focus')} title={t('focus')} onclick={() => app.go({ view: 'focus' })}>
+        <Icon name="focus" />{#if focusLeft}<span>{focusLeft}</span>{/if}
+      </button>
+    {/if}
   </div>
 </header>
 
@@ -199,9 +196,6 @@
   .play:disabled {
     opacity: 0.4;
     pointer-events: none;
-  }
-  .focus {
-    order: 1;
   }
   .focus.on {
     display: flex;

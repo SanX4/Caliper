@@ -88,6 +88,8 @@ class App {
   #refreshing: Promise<void> | null = null;
   #again = false;
   #toastId = 0;
+  /** The name of what is on its way into the archive. */
+  #putAway: string | null = null;
   /** Shows the new screen, once it has its tasks. */
   #filled?: () => void;
 
@@ -154,7 +156,10 @@ class App {
   async set(changes: Partial<Settings>) {
     this.settings = { ...this.settings, ...changes };
     this.applySettings();
-    return this.run<{ taken?: string[] }>('set_settings', changes);
+    const saved = await this.run<{ taken?: string[] }>('set_settings', changes);
+    // What is on the screen must not differ from what is kept.
+    if (!saved) await this.#readSettings();
+    return saved;
   }
 
   get sidebar() {
@@ -188,6 +193,10 @@ class App {
 
   async #read() {
     try {
+      if (this.failed) {
+        this.settings = await rpc<Settings>('get_settings');
+        this.applySettings();
+      }
       const route = this.route;
       const [today, lists, timer, focus, page] = await Promise.all([
         rpc<TodayView>('get_view', { view: 'today' }),
@@ -249,7 +258,7 @@ class App {
       return await rpc<T>(method, params);
     } catch (e) {
       const error = e as Partial<ApiError>;
-      if (error.code === 'nothing_to_undo') this.say(t('nothingToUndo'));
+      if (error.code === 'nothing_to_undo') this.say(t(method === 'redo' ? 'nothingToRedo' : 'nothingToUndo'));
       else this.say(t('error.generic', { message: error.message ?? String(e) }), { bad: true });
       this.ticking = new Set();
       return null;
@@ -290,8 +299,21 @@ class App {
     this.run('update_tasks', { tasks: tasks.map(({ id, due }) => ({ id, due: day && day + (due?.slice(10) ?? '') })) });
 
   async undo(change?: number) {
-    const reply = await this.run<{ kept: unknown[] }>('undo', change ? { change_id: change } : {});
-    if (reply) this.say(t(reply.kept.length ? 'undone.kept' : 'undone'));
+    const reply = await this.run<{ undone: { change_id: number }; kept: unknown[] }>('undo', change ? { change_id: change } : {});
+    if (!reply) return;
+    // Nothing is left of what its message offers.
+    this.toasts = this.toasts.filter((x) => x.undo !== reply.undone.change_id);
+    this.say(t(reply.kept.length ? 'undone.kept' : 'undone'));
+  }
+
+  async redo() {
+    if (await this.run('redo')) this.say(t('redone'));
+  }
+
+  /** Out of sight, with the way back. */
+  archive(kind: 'project' | 'habit', id: string, title: string) {
+    this.#putAway = title;
+    return this.run(`manage_${kind}s`, { update: [{ id, archived: true }] });
   }
 
   /** "Tomorrow 10:00", seen from today. */
@@ -461,6 +483,8 @@ class App {
       else if (change.action?.startsWith('manage_')) {
         const gone = items.find((i) => i.action === 'deleted');
         if (gone) this.say(t('you.removed', { title: gone.title }), { undo });
+        else if (this.#putAway !== null) this.say(t('you.put.away', { title: this.#putAway }), { undo });
+        this.#putAway = null;
       }
       return;
     }

@@ -10,7 +10,7 @@
   import { app } from '../lib/app.svelte';
   import { carry, type Drop } from '../lib/drag';
   import { flow } from '../lib/flow.svelte';
-  import { addDays, dayNumber, locale, longDay, monthTitle, num, parseDay, parts, spanTitle, t, timeOf, weekdayShort, type Key } from '../lib/i18n.svelte';
+  import { addDays, clockTime, dayNumber, locale, longDay, monthTitle, num, parseDay, parts, spanTitle, t, timeOf, weekdayShort, type Key } from '../lib/i18n.svelte';
   import { live } from '../lib/live.svelte';
   import { taskMenu } from '../lib/taskMenu';
   import { turnPart } from '../lib/turnPage';
@@ -39,8 +39,6 @@
   const range = live<RangeView>(() => ['get_view', { view: 'range', from: days[0], to: days[days.length - 1] }]);
 
   const minutesOf = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
-  const two = (n: number) => String(n).padStart(2, '0');
-  const clock = (m: number) => `${two(Math.floor(m / 60))}:${two(m % 60)}`;
 
   type Block = { key: string; title: string; from: number; length: number; lane: number; lanes: number; task?: Task };
   /** Blocks that overlap stand next to each other. */
@@ -49,7 +47,7 @@
     if (!v) return [];
     const all: Block[] = [
       ...v.tasks.filter((x) => x.due!.startsWith(day) && timeOf(x.due!)).map((x) => ({ key: x.id, title: x.title, from: minutesOf(timeOf(x.due!)), length: x.estimate_min ?? 0, lane: 0, lanes: 1, task: x })),
-      ...v.repeats.filter((x) => x.day === day && x.time).map((x) => ({ key: x.repeat_id, title: x.title, from: minutesOf(x.time!), length: x.estimate_min ?? 0, lane: 0, lanes: 1 })),
+      ...v.repeats.filter((x) => x.day === day && x.time).map((x) => ({ key: `${x.repeat_id} ${day}`, title: x.title, from: minutesOf(x.time!), length: x.estimate_min ?? 0, lane: 0, lanes: 1 })),
     ].map((b) => ({ ...b, length: Math.max(LEAST, b.length) }));
     all.sort((a, b) => a.from - b.from || b.length - a.length);
     let group: Block[] = [];
@@ -82,6 +80,14 @@
   /** A cell of the month has room for three lines. */
   const hidden = (day: string) => (ofDay(day).length > 3 ? ofDay(day).length - 2 : 0);
   const few = (day: string) => ofDay(day).slice(0, hidden(day) ? 2 : 3);
+  /** Above the hours there is room for four, unless all were asked for. */
+  let whole = $state(false);
+  const extra = $derived(Math.max(0, ...days.map((day) => deadlines(day).length + allDay(day).length)) > 4);
+  const over = (day: string) => {
+    const n = deadlines(day).length + allDay(day).length;
+    return !whole && n > 4 ? n - 3 : 0;
+  };
+  const upTo = <T,>(list: T[], n: number) => (whole || n === Infinity ? list : list.slice(0, Math.max(0, n)));
   const deadlines = (day: string) => (range.value?.deadlines ?? []).filter((x) => x.deadline!.startsWith(day));
   const isTask = (x: Task | Coming): x is Task => 'id' in x;
 
@@ -92,12 +98,12 @@
   const snap = (y: number, column: Element) => Math.max(0, Math.min(1440 - SNAP, Math.round(((y - column.getBoundingClientRect().top) / HOUR) * 60 / SNAP) * SNAP));
   function drop(task: Task, d: Drop) {
     const day = d.to.dataset.drop!;
-    const time = d.to.dataset.hours ? clock(snap(timeOf(task.due ?? '') ? d.top : d.y, d.to)) : place.mode === 'month' ? timeOf(task.due ?? '') : '';
+    const time = d.to.dataset.hours ? clockTime(snap(timeOf(task.due ?? '') ? d.top : d.y, d.to)) : place.mode === 'month' ? timeOf(task.due ?? '') : '';
     const due = time ? `${day}T${time}` : day;
     if (due !== task.due) change(task, { due });
   }
   function write(e: MouseEvent, day: string) {
-    if (e.target === e.currentTarget) app.addTo({ due: `${day}T${clock(snap(e.clientY, e.currentTarget as Element))}` });
+    if (e.target === e.currentTarget) app.addTo({ due: `${day}T${clockTime(snap(e.clientY, e.currentTarget as Element))}` });
   }
 
   let stretching = $state<{ id: string; length: number } | null>(null);
@@ -151,8 +157,8 @@
     return () => clearInterval(timer);
   });
   $effect(() => {
-    // Start with the working day in view.
-    if (place.mode !== 'month') void tick().then(() => grid && (grid.scrollTop = Math.max(0, Math.min(8, new Date().getHours() - 1)) * HOUR));
+    // Start with the working day in view, and all of its first hour's name.
+    if (place.mode !== 'month') void tick().then(() => grid && (grid.scrollTop = Math.min(8, new Date().getHours() - 1) * HOUR - 12));
   });
   /** Whole lines only, and the time where it does not take the room of one. */
   const LINE = 17;
@@ -214,28 +220,29 @@
             <div class={['cell', { other: parts(day).month !== parts(at).month, today: day === app.today.day }]} data-drop={day} data-slides>
               <button type="button" class="number press" aria-label={longDay(day)} onclick={() => show('day', day)}>{dayNumber(day)}</button>
               {#each few(day) as x (isTask(x) ? x.id : x.repeat_id)}{@render chip(x)}{/each}
-              {#if hidden(day)}<button type="button" class="more press" title={t('calendar.more', { n: hidden(day) })} data-flow={`more ${day}`} onclick={() => show('day', day)}>{tight.bar ? `+${num(hidden(day))}` : t('calendar.more', { n: hidden(day) })}</button>{/if}
+              {#if hidden(day)}<button type="button" class="more press" title={t('calendar.more', { n: hidden(day) })} data-flow={`more ${day}`} onclick={() => show('day', day)}>{#if tight.bar}<bdi dir="ltr">+{num(hidden(day))}</bdi>{:else}{t('calendar.more', { n: hidden(day) })}{/if}</button>{/if}
             </div>
           {/each}
         </div>
       {:else}
         <div class="hours" bind:this={grid} style:--days={days.length}>
           <div class="top">
-            <span></span>
+            <span class="fold">{#if whole && extra}<button type="button" class="icon-button" aria-label={t('calendar.fewer')} title={t('calendar.fewer')} onclick={() => (whole = false)}><Icon name="down" size={18} /></button>{/if}</span>
             {#each days as day (day)}
               <div class={['head', { today: day === app.today.day }]} data-drop={day} data-slides>
                 <button type="button" class="press" onclick={() => show('day', day)}>{weekdayShort(day, tight.names)} <b>{dayNumber(day)}</b></button>
-                {#each deadlines(day) as x (x.id)}<button type="button" class="chip deadline" data-flow={`due ${x.id}`} title={t('task.deadline')} onclick={() => app.open(x.id)}><Icon name="flag" size={12} /><span class="cut own-dir">{x.title}</span></button>{/each}
-                {#each allDay(day) as x (isTask(x) ? x.id : x.repeat_id)}{@render chip(x)}{/each}
+                {#each upTo(deadlines(day), over(day) ? 3 : 4) as x (x.id)}<button type="button" class="chip deadline" data-flow={`due ${x.id}`} title={t('task.deadline')} onclick={() => app.open(x.id)}><Icon name="flag" size={12} /><span class="cut own-dir">{x.title}</span></button>{/each}
+                {#each upTo(allDay(day), (over(day) ? 3 : 4) - deadlines(day).length) as x (isTask(x) ? x.id : x.repeat_id)}{@render chip(x)}{/each}
+                {#if over(day)}<button type="button" class="more press" data-flow={`more ${day}`} onclick={() => (whole = true)}>{#if tight.bar}<bdi dir="ltr">+{num(over(day))}</bdi>{:else}{t('calendar.more', { n: over(day) })}{/if}</button>{/if}
               </div>
             {/each}
           </div>
           <div class="grid">
-            <div class="clock" aria-hidden="true">{#each Array.from({ length: 24 }, (_, h) => h) as h (h)}<span>{h ? num(`${h}:00`) : ''}</span>{/each}</div>
+            <div class="clock" aria-hidden="true">{#each Array.from({ length: 24 }, (_, h) => h) as h (h)}<span>{h ? num(clockTime(h * 60)) : ''}</span>{/each}</div>
             {#each days as day (day)}
               <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
               <div class="column" data-drop={day} data-hours="1" data-slides onclick={(e) => write(e, day)}>
-                {#if day === app.today.day}<i class="now" style:top={`${nowAt}px`}></i>{/if}
+                {#if day === app.today.day}<i class="now" style:top={`${nowAt}px`}></i><i class="now dot" style:top={`${nowAt}px`}></i>{/if}
                 {#each blocks(day) as b (b.key)}
                   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
                   <div
@@ -250,14 +257,14 @@
                     tabindex={b.task ? 0 : undefined}
                     data-block={b.key}
                     data-flow={b.key}
-                    title={`${num(clock(b.from))} ${b.title}`}
+                    title={`${num(clockTime(b.from))} ${b.title}`}
                     onpointerdown={(e) => b.task && carry(e, (d) => drop(b.task!, d))}
                     onclick={() => b.task && app.open(b.task.id)}
                     onkeydown={(e) => e.key === 'Enter' && b.task && app.open(b.task.id)}
                     oncontextmenu={(e) => b.task && openMenu(e, b.task)}
                   >
                     <span class="own-dir">{b.title}</span>
-                    {#if room(b).timed}<small>{num(clock(b.from))}</small>{/if}
+                    {#if room(b).timed}<small>{num(clockTime(b.from))}</small>{/if}
                     {#if b.task && !b.task.done}<i class="grip" title={t('task.estimate')} onpointerdown={(e) => stretch(e, b)}></i>{/if}
                   </div>
                 {/each}
@@ -317,6 +324,8 @@
   .hours {
     height: 100%;
     overflow-y: auto;
+    /* The tasks above the hours come later, and must not push them on. */
+    overflow-anchor: none;
     border-top: 1px solid var(--line);
   }
   .top,
@@ -336,10 +345,18 @@
     flex-direction: column;
     gap: 2px;
     min-width: 0;
-    max-height: 132px;
+    max-height: 40vh;
     overflow-y: auto;
     padding: var(--space-1) 3px;
     border-inline-start: 1px solid var(--line);
+  }
+  .fold {
+    display: grid;
+    align-content: end;
+    justify-items: center;
+  }
+  .fold :global(svg) {
+    rotate: 180deg;
   }
   .head > button:first-child {
     padding: 2px 0;
@@ -376,23 +393,22 @@
   .column:global(.drop) {
     background: var(--drop);
   }
+  /* The line goes behind the tasks, so that it crosses none of their words. */
   .now {
     position: absolute;
-    z-index: 2;
-    inset-inline: 0;
+    /* As far as the blocks, behind which it would look out otherwise. */
+    inset-inline: 0 4px;
     height: 2px;
     background: var(--running);
     pointer-events: none;
   }
-  .now::before {
-    content: '';
-    position: absolute;
-    inset-inline-start: -4px;
-    top: -3px;
+  .dot {
+    z-index: 2;
+    inset-inline: -4px auto;
     width: 8px;
     height: 8px;
+    margin-top: -3px;
     border-radius: 50%;
-    background: inherit;
   }
   .block {
     position: absolute;
@@ -435,6 +451,15 @@
     font-size: var(--size-0);
     line-height: 14px;
     color: var(--text-2);
+  }
+  /* No room for a time that is not cut off. */
+  .block {
+    container-type: inline-size;
+  }
+  @container (max-width: 36px) {
+    .block small {
+      display: none;
+    }
   }
   .block.active {
     background: var(--current);
@@ -492,7 +517,8 @@
     border-top: 1px solid var(--line);
   }
   .name {
-    padding: var(--space-1) var(--space-2);
+    /* Over the numbers of the days. */
+    padding: var(--space-1) 9px;
     font-size: var(--size-1);
     color: var(--text-2);
   }
@@ -505,6 +531,10 @@
     overflow: hidden;
     border-top: 1px solid var(--line);
     border-inline-end: 1px solid var(--line);
+  }
+  /* The last of a week stands at the edge of the window. */
+  .cell:nth-child(7n) {
+    border-inline-end: 0;
   }
   .number {
     align-self: flex-start;

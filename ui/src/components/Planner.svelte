@@ -79,7 +79,7 @@
           <div class="cards">
             {#each p.deadlines as x (x.id)}<button type="button" class="line press due" data-flow={`due ${x.id}`} onclick={() => app.open(x.id)}><Icon name="flag" size={16} /><span class="cut own-dir">{x.title}</span></button>{/each}
             {#each p.tasks as task (task.id)}<Card {task} dropped={(d) => drop(task, d)} />{/each}
-            {#each p.repeats as r (r.repeat_id)}<div class="line" data-flow={`next ${r.repeat_id}`} title={t('task.repeats')}><Icon name="repeat" size={16} /><span class="cut own-dir">{r.title}</span>{#if r.time}<span>{num(r.time)}</span>{/if}</div>{/each}
+            {#each p.repeats as r (r.repeat_id)}<div class="line" data-flow={`next ${r.repeat_id} ${p.day}`} title={t('task.repeats')}><Icon name="repeat" size={16} /><span class="cut own-dir">{r.title}</span>{#if r.time}<span>{num(r.time)}</span>{/if}</div>{/each}
             <button type="button" class="line press new" onclick={() => app.addTo({ due: p.day })}><Icon name="plus" size={18} />{t('add.label')}</button>
           </div>
         </section>
@@ -151,7 +151,10 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
-    padding: var(--space-2);
+    padding-block: var(--space-2);
+    padding-inline-start: var(--space-2);
+    /* The room kept for the scroll bar is the distance to the other side. */
+    scrollbar-gutter: stable;
     overflow-y: auto;
   }
   .line {

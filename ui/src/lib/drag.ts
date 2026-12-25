@@ -6,6 +6,7 @@ import { putDown } from './flow.svelte';
 const START = 5;
 /** So close to an edge, the list below scrolls. */
 const EDGE = 40;
+export const pull = (at: number, low: number, high: number) => (at < low + EDGE ? -8 : at > high - EDGE ? 8 : 0);
 
 export interface Drop {
   to: HTMLElement;
@@ -52,9 +53,8 @@ export function carry(e: PointerEvent, dropped: (d: Drop) => void) {
     for (let box = under; box && box !== document.body; box = box.parentElement) {
       const b = box.getBoundingClientRect();
       const { overflowX, overflowY } = getComputedStyle(box);
-      const step = (at: number, low: number, high: number) => (at < low + EDGE ? -8 : at > high - EDGE ? 8 : 0);
-      if (/auto|scroll/.test(overflowY) && box.scrollHeight > box.clientHeight) box.scrollTop += step(last.y, b.top, b.bottom);
-      if (/auto|scroll/.test(overflowX) && box.scrollWidth > box.clientWidth) box.scrollLeft += step(last.x, b.left, b.right);
+      if (/auto|scroll/.test(overflowY) && box.scrollHeight > box.clientHeight) box.scrollTop += pull(last.y, b.top, b.bottom);
+      if (/auto|scroll/.test(overflowX) && box.scrollWidth > box.clientWidth) box.scrollLeft += pull(last.x, b.left, b.right);
     }
   };
   const move = (m: PointerEvent) => {

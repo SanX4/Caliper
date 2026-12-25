@@ -79,7 +79,7 @@
 
   <div class="finish">
     <button type="button" class="button primary" onclick={finish}><Icon name="endday" size={18} />{t('endday.finish')}</button>
-    {#if v.done.length}<p>{t('endday.finish.hint')}</p>{/if}
+    {#if v.done.length || app.timer.running}<p>{t('endday.finish.hint')}</p>{/if}
   </div>
 </div>
 

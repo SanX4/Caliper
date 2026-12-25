@@ -161,15 +161,15 @@
     background: var(--bg);
     border-inline-end: 1px solid var(--line);
   }
+  /* Over the column of the other buttons and of the numbers. */
   .collapse {
-    position: absolute;
-    z-index: 2;
-    top: 9px;
-    inset-inline-end: 8px;
+    flex: none;
+    align-self: flex-end;
     display: grid;
     place-items: center;
-    width: 34px;
-    height: 34px;
+    width: var(--control);
+    height: var(--control);
+    margin: var(--space-2);
     border: 1px solid var(--divider);
     border-radius: var(--radius);
     color: var(--text-2);
@@ -186,7 +186,10 @@
   .lists {
     flex: 1;
     overflow-y: auto;
-    padding: 52px var(--space-2) var(--space-4);
+    /* The room kept for the scroll bar is the distance to the other side. */
+    scrollbar-gutter: stable;
+    padding-bottom: var(--space-4);
+    padding-inline-start: var(--space-2);
   }
   h2 {
     display: flex;
@@ -201,7 +204,7 @@
     opacity: 0.5;
   }
   hr {
-    margin: var(--space-2) calc(-1 * var(--space-2));
+    margin: var(--space-2) 0;
     border: 0;
     border-top: 1px solid var(--line);
   }
@@ -239,7 +242,7 @@
     background: var(--nav-here);
     pointer-events: none;
   }
-  .link:focus-visible {
+  button:focus-visible {
     outline-offset: -2px;
   }
   .icon {

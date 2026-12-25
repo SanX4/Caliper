@@ -48,7 +48,7 @@ export function taskMenu(task: Task, several: Task[] = [task]): MenuItem[] {
           ...(sections.length
             ? [
                 { heading: t('section') },
-                ...[{ id: null, title: t('task.none') }, ...sections].slice(0, 7).map((s) => ({
+                ...[{ id: null, title: t('task.none') }, ...sections].map((s) => ({
                   label: s.title,
                   checked: (task.section_id ?? null) === s.id,
                   run: () => void app.run('update_tasks', { tasks: ids.map((id) => ({ id, section: s.id })) }),

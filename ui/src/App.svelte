@@ -4,6 +4,7 @@
   import { flow } from './lib/flow.svelte';
   import { t, tn } from './lib/i18n.svelte';
   import { aside } from './lib/motion';
+  import { FULL } from './lib/places';
   import Boards from './components/Boards.svelte';
   import Calendar from './components/Calendar.svelte';
   import Connect from './components/Connect.svelte';
@@ -58,12 +59,25 @@
     document.querySelector<HTMLElement>(`[data-id="${next.id}"]`)?.focus();
   }
 
+  /** A text that is cut off says all of it under the pointer. */
+  const named = new WeakSet<Element>();
+  function whole(e: PointerEvent) {
+    const text = (e.target as Element).closest?.<HTMLElement>('.cut');
+    if (!text || (text.title && !named.has(text)) || text.parentElement?.closest('[title]')) return;
+    named.add(text);
+    text.title = text.scrollWidth > text.clientWidth ? (text.textContent ?? '') : '';
+  }
+
   // Letters go by their place on the keyboard, so they also work while the
   // Persian layout is on.
   function keys(e: KeyboardEvent) {
     const typing = (e.target as Element).closest?.('input, textarea');
     const ctrl = e.ctrlKey && !e.altKey;
-    if (ctrl && e.code === 'KeyK') return void (e.preventDefault(), (app.palette = !app.palette));
+    // What a browser does with these has no place here.
+    if (['F3', 'F5', 'F7'].includes(e.key) || (ctrl && ['KeyF', 'KeyG', 'KeyP', 'KeyR'].includes(e.code))) e.preventDefault();
+    // A form over the page has the keyboard for itself.
+    if (!app.palette && document.querySelector('dialog[open]')) return;
+    if (ctrl && (e.code === 'KeyK' || e.code === 'KeyF')) return void (e.preventDefault(), (app.palette = !app.palette));
     if (ctrl && e.code === 'KeyB') return void (e.preventDefault(), app.toggleSidebar());
     if (e.key === 'Escape') {
       if (typing) (typing as HTMLElement).blur();
@@ -74,9 +88,9 @@
     if (typing) return;
     if (ctrl && e.code === 'KeyZ') {
       e.preventDefault();
-      return void (e.shiftKey ? app.run('redo') : app.undo());
+      return void (e.shiftKey ? app.redo() : app.undo());
     }
-    if (ctrl && e.code === 'KeyY') return void app.run('redo');
+    if (ctrl && e.code === 'KeyY') return void (e.preventDefault(), app.redo());
     if (e.code === 'KeyN' && !ctrl) return void (e.preventDefault(), (app.adding = true));
     if (!app.listing) return;
     if (ctrl && e.code === 'KeyA') return void (e.preventDefault(), (app.selected = new Set(app.visible.map((x) => x.id))));
@@ -104,7 +118,9 @@
   }
 </script>
 
-<svelte:window onkeydown={keys} oncontextmenu={(e) => !(e.target as Element).closest('input, textarea') && e.preventDefault()} />
+<svelte:window
+  onkeydown={keys}
+  onpointerover={whole} oncontextmenu={(e) => !(e.target as Element).closest('input, textarea') && e.preventDefault()} />
 
 <div class={['app', { open }]}>
   <aside class="side" inert={!open}><Sidebar /></aside>
@@ -114,7 +130,7 @@
   <main bind:this={main}>
     <Header />
     <div class="view">
-      <div class="scroll">
+      <div class={['scroll', { full: FULL.has(app.route.view) }]}>
         {#if app.failed}
           <div class="message">
             <p>{t('error.connection')}</p>
@@ -138,6 +154,7 @@
         <button type="button" class="icon-button" aria-label={t('selected.clear')} title={t('selected.clear')} onclick={() => (app.selected = new Set())}><Icon name="close" /></button>
       </div>
     {/if}
+    <Toasts />
   </main>
 
   {#if app.openId}
@@ -150,7 +167,6 @@
 <QuickAdd />
 <Edit />
 <Palette onadd={() => (app.adding = true)} />
-<Toasts />
 
 <style>
   .app {
@@ -204,8 +220,12 @@
   }
   .scroll {
     height: 100%;
-    overflow-y: auto;
+    /* A row that is carried is a little wider than the page. */
+    overflow: hidden auto;
     scrollbar-gutter: stable;
+  }
+  .full {
+    scrollbar-gutter: auto;
   }
   .details {
     position: relative;
@@ -240,6 +260,7 @@
     margin: 20vh auto 0;
     padding: 0 24px;
     text-align: center;
+    text-wrap: balance;
     color: var(--text-2);
   }
   .message .button {

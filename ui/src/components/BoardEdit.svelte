@@ -81,7 +81,7 @@
         <div class="rules">
           <Menu items={states(p)} label={t('board.shows')} class="rule press"><Icon name="check" size={16} />{t(`board.status.${p.status}`)}</Menu>
           <Menu items={tags(p.tags, p.without)} label={t('board.with')} class="rule press"><Icon name="tag" size={16} /><span class="cut">{p.tags.length ? name(p.tags) : t('board.with')}</span></Menu>
-          <Menu items={tags(p.without, p.tags)} label={t('board.without')} class="rule press"><Icon name="clear" size={16} /><span class="cut">{p.without.length ? t('board.withoutTags', { tags: name(p.without) }) : t('board.without')}</span></Menu>
+          <Menu items={tags(p.without, p.tags)} label={t('board.without')} class="rule press"><Icon name="minus" size={16} /><span class="cut">{p.without.length ? t('board.withoutTags', { tags: name(p.without) }) : t('board.without')}</span></Menu>
           <Menu items={projects(p)} label={t('task.project')} class="rule press"><Icon name="project" size={16} /><span class="cut">{app.lists.projects.find((x) => x.id === p.project)?.title ?? t('board.anyProject')}</span></Menu>
         </div>
       </fieldset>
@@ -91,11 +91,14 @@
   <div class="line">
     <button type="button" class="button" disabled={panels.length >= 12} onclick={() => panels.push({ title: '', tags: [], without: [], project: null, status: 'open' })}><Icon name="plus" size={18} />{t('board.addPanel')}</button>
     <span class="space"></span>
-    <Menu items={[0, 1, 2, 3, 4, 5, 6].map((n) => ({ label: n ? num(n) : t('board.oneRow'), checked: cols === n, run: () => (cols = n) }))} label={t('board.cols')} class="rule press">{t('board.cols')}: {cols ? num(cols) : t('board.oneRow')}</Menu>
+    <Menu items={[0, 1, 2, 3, 4, 5, 6].map((n) => ({ label: n ? num(n) : t('board.oneRow'), checked: cols === n, run: () => (cols = n) }))} label={t('board.cols')} class="rule press last">{t('board.cols')}: {cols ? num(cols) : t('board.oneRow')}</Menu>
   </div>
 </Dialog>
 
 <style>
+  .line > :global(.last) {
+    margin-inline-end: calc(-1 * var(--bleed));
+  }
   .panels {
     display: grid;
     gap: var(--space-2);

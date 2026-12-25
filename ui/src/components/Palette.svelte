@@ -35,7 +35,7 @@
 
   const places = $derived([
     ...app.lists.projects.map((p): Entry => ({ id: p.id, label: p.title, icon: 'project', hint: t('task.project'), run: () => app.go({ view: 'project', id: p.id }) })),
-    ...app.lists.tags.map((g): Entry => ({ id: g.id, label: g.title, icon: 'tag', hint: t('tags'), run: () => app.go({ view: 'tag', id: g.id }) })),
+    ...app.lists.tags.map((g): Entry => ({ id: g.id, label: g.title, icon: 'tag', hint: t('tag'), run: () => app.go({ view: 'tag', id: g.id }) })),
   ]);
   const commands = $derived.by((): Entry[] => {
     const all: Entry[] = [
@@ -47,6 +47,7 @@
       { id: 'project', label: t('project.new'), icon: 'project', run: () => (app.editing = { kind: 'project' }) },
       { id: 'tag', label: t('tag.new'), icon: 'tag', run: () => (app.editing = { kind: 'tag' }) },
       { id: 'undo', label: t('undo.last'), icon: 'undo', hint: 'Ctrl+Z', run: () => app.undo() },
+      { id: 'redo', label: t('redo'), icon: 'redo', hint: 'Ctrl+Y', run: () => app.redo() },
       { id: 'theme', label: t(app.dark ? 'theme.toLight' : 'theme.toDark'), icon: app.dark ? 'light' : 'dark', run: () => app.set({ theme: app.dark ? 'light' : 'dark' }) },
       { id: 'sidebar', label: t('sidebar.toggle'), icon: 'sidebar', hint: 'Ctrl+B', run: () => app.toggleSidebar() },
       ...(['planner', 'calendar', 'boards', 'habits', 'notes', 'stats', 'endday'] as const).map((view): Entry => ({ id: view, label: t(view), icon: view, run: () => app.go({ view }) })),
@@ -62,7 +63,7 @@
     found.map((x): Entry => ({
       id: x.id,
       label: x.title,
-      icon: x.done ? 'check' : 'today',
+      icon: x.done ? 'check' : x.due ? (x.due.startsWith(app.today.day) ? 'today' : 'event') : x.project_id ? 'project' : 'inbox',
       done: x.done,
       hint: x.due && !x.done ? when(x.due, app.today.day) : x.project,
       run: () => app.show(x),

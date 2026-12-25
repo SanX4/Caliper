@@ -7,6 +7,44 @@ release may change how things work.
 
 ## [Unreleased]
 
+### Added
+
+- **Redo** with **Ctrl+Y** and from the search.
+- Archived habits are listed below the others and can be restored.
+- A message with **Undo** when a project or a habit goes to the archive.
+- The menu of a task can move it to any section, and a subtask opens its own
+  details, with a way back to its task.
+- The window opens where it was and as large as it was.
+- The days of a week are chosen the same way for habits and repeating tasks.
+
+### Changed
+
+- The calendar opens at eight in the morning, shows three all-day tasks a day
+  and the rest on demand, and marks the present time.
+- Columns of the planner and the boards have equal gaps on both sides.
+- Panels of a board are called columns, and many texts are clearer in both
+  languages.
+- Text in the light look and red buttons are easier to read.
+- The search in the archive and the trash is there only when there is something
+  to search.
+
+### Fixed
+
+- Dragging a task to the end of a long list scrolls it, and a quick hand no
+  longer loses the task.
+- Long titles no longer widen the page, push controls away or leave the middle
+  of the focus screen.
+- Undoing with the keyboard takes away the message about that change, so that it
+  is not undone twice.
+- The keys for the list rest while a form is open.
+- A setting that could not be saved goes back to what is really stored.
+- "Done around" names the day when the work reaches into tomorrow.
+- The time of the running task takes the colour of its project everywhere.
+- The small always-on-top window has the icons of the app, on Windows 10 too.
+- Focus rings are no longer cut off, and Tab follows the order on the screen.
+- Dates in another year show their year, and numbers and plurals are right in
+  both languages.
+
 ## [0.3.0] - 2026-12-25
 
 The first public release.

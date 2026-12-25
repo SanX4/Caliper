@@ -37,7 +37,7 @@
       {#if time && !day}<span><Icon name="alarm" size={13} />{num(time)}</span>{/if}
       {#if day && task.due}<span><Icon name="event" size={13} />{app.dayText(task.due)}</span>{/if}
       <span><i style:color={app.colorOf(task.project_id)}><Icon name={task.project_id ? 'project' : 'inbox'} size={13} /></i><span class="cut own-dir">{task.project ?? t('inbox')}</span></span>
-      {#if task.estimate_min}<span class="est">{duration(task.estimate_min)}</span>{/if}
+      {#if task.estimate_min}<span><Icon name="estimate" size={13} />{duration(task.estimate_min)}</span>{/if}
     </span>
   </div>
   <Menu bind:this={menu} items={taskMenu(task)} label={t('task.more')} wide />
@@ -123,8 +123,5 @@
   }
   .urgent {
     color: var(--urgent);
-  }
-  .info .est {
-    margin-inline-start: auto;
   }
 </style>

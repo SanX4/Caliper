@@ -119,7 +119,7 @@
       <br>
       <sub>A board for work.</sub>
       <h3>Boards your way</h3>
-      Start with a Kanban board or an Eisenhower matrix, or set up panels of your own that collect tasks by tag, project and state.
+      Start with a Kanban board or an Eisenhower matrix, or set up columns of your own that collect tasks by tag, project and state.
     </td>
   </tr>
   <tr>

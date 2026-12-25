@@ -11,8 +11,9 @@
     onclose,
     ready = true,
     wide = false,
+    danger = false,
     save = t('save'),
-  }: { title: string; children: Snippet; onsave: () => void; onclose: () => void; ready?: boolean; wide?: boolean; save?: string } = $props();
+  }: { title: string; children: Snippet; onsave: () => void; onclose: () => void; ready?: boolean; wide?: boolean; /** What it does is for good. */ danger?: boolean; save?: string } = $props();
 
   let box: HTMLDialogElement;
   onMount(() => {
@@ -33,7 +34,7 @@
     <div class="content">{@render children()}</div>
     <div class="buttons">
       <button type="button" class="button" onclick={() => box.close()}>{t('cancel')}</button>
-      <button type="submit" class="button primary" disabled={!ready}>{save}</button>
+      <button type="submit" class={['button', 'primary', { danger }]} disabled={!ready}>{save}</button>
     </div>
   </form>
 </dialog>
@@ -41,7 +42,8 @@
 <style>
   dialog {
     width: min(420px, calc(100vw - 32px));
-    max-height: calc(100vh - 64px);
+    /* As far from the lower edge as from the sides. */
+    max-height: calc(100vh - 64px - var(--space-4));
     margin-top: 64px;
   }
   .wide {

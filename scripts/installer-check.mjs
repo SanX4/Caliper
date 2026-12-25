@@ -164,7 +164,8 @@ try {
   check('into another folder', install(second, elsewhere) === 0);
   await until('removes the copy in the first', () => !existsSync(app));
   check('and is listed once, there', registry('InstallLocation') === `${elsewhere}\\`, registry('InstallLocation'));
-  check('and back', install(second) === 0 && !existsSync(elsewhere));
+  check('and back', install(second) === 0);
+  await until('which removes the copy there', () => !existsSync(elsewhere));
   ai = connect();
   await ai.hello();
   check('finds it', (await titles(ai)) === all);

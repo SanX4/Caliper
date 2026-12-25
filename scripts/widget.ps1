@@ -3,7 +3,8 @@
 #   scripts\widget.ps1 -ProcessId 123 -Shot widget.png
 #   scripts\widget.ps1 -ProcessId 123 -Click 0.9      (0: left edge, 1: right edge)
 #   scripts\widget.ps1 -ProcessId 123 -Minimize       (the main window)
-param([Parameter(Mandatory)][int]$ProcessId, [string]$Shot, [double]$Click = -1, [switch]$Minimize)
+#   scripts\widget.ps1 -ProcessId 123 -Width 1000 -Height 700 -Close   (as well)
+param([Parameter(Mandatory)][int]$ProcessId, [string]$Shot, [double]$Click = -1, [switch]$Minimize, [int]$Width, [int]$Height, [switch]$Close)
 $ErrorActionPreference = 'Stop'
 $appId = & "$PSScriptRoot\app-id.ps1"
 Add-Type -ReferencedAssemblies System.Drawing @'
@@ -19,6 +20,9 @@ public static class Widget {
   [DllImport("user32.dll")] static extern bool PostMessage(IntPtr w, uint m, IntPtr a, IntPtr b);
   [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr c);
   [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr w, int how);
+  [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr w, IntPtr after, int x, int y, int width, int height, uint how);
+  public static void Resize(IntPtr w, int width, int height) { SetWindowPos(w, IntPtr.Zero, 0, 0, width, height, 0x16); }
+  public static void Close(IntPtr w) { PostMessage(w, 0x10, IntPtr.Zero, IntPtr.Zero); }
   static Widget() { SetProcessDpiAwarenessContext(new IntPtr(-4)); }
   public static IntPtr Find(int pid, string name) {
     IntPtr found = IntPtr.Zero;
@@ -49,6 +53,8 @@ if ($Minimize) {
   [void][Widget]::ShowWindow((Get-Process -Id $ProcessId).MainWindowHandle, 7)
   Start-Sleep -Milliseconds 500
 }
+if ($Width) { [Widget]::Resize((Get-Process -Id $ProcessId).MainWindowHandle, $Width, $Height); Start-Sleep -Milliseconds 300 }
+if ($Close) { [Widget]::Close((Get-Process -Id $ProcessId).MainWindowHandle); Start-Sleep -Milliseconds 700; return '{}' }
 $window = [Widget]::Find($ProcessId, "$appId-widget")
 if ($window -eq [IntPtr]::Zero) { '{"shown":false}'; return }
 $r = [Widget]::Place($window)
