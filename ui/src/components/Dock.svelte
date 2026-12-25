@@ -86,6 +86,8 @@
   }
   /* It stands behind the icon of the screen that is open. */
   .pill {
+    /* It may lie over the button it marks. */
+    pointer-events: none;
     position: absolute;
     inset-block-start: calc((var(--dock) - 1px - 34px - var(--high-0)) / 2);
     inset-inline-start: var(--space-2);

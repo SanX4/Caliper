@@ -174,4 +174,13 @@
     gap: var(--space-2);
     margin-top: var(--space-5);
   }
+  :global([data-phone]) {
+    form {
+      padding: var(--space-2) var(--space-4) var(--space-4);
+    }
+    .buttons > .button {
+      flex: 1;
+      height: 48px;
+    }
+  }
 </style>

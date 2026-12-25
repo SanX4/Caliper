@@ -1,5 +1,8 @@
 package app.caliper
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Process
@@ -112,6 +115,21 @@ class MainActivity : ComponentActivity(), Page.Shell {
             "tremble" -> tremble(JSONObject(args).optString("kind"))
         }
         return "null"
+    }
+
+    override val own = setOf("open_path")
+
+    override fun method(name: String, params: JSONObject): String? {
+        val link = Uri.parse(params.getString("path"))
+        // Text in a task may come from others: only what leads out of the app.
+        val fits = link.scheme?.lowercase() in setOf("http", "https", "mailto", "tel")
+        return try {
+            if (!fits) throw ActivityNotFoundException("Only links can be opened here.")
+            startActivity(Intent(if (link.scheme == "tel") Intent.ACTION_DIAL else Intent.ACTION_VIEW, link))
+            null
+        } catch (e: ActivityNotFoundException) {
+            JSONObject().put("code", "not_opened").put("message", e.message).toString()
+        }
     }
 
     private fun tremble(kind: String) {

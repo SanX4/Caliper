@@ -2,6 +2,7 @@
   // The part of the settings about copies of the data, and data from elsewhere.
   import type { Backup } from '../lib/api';
   import { app } from '../lib/app.svelte';
+  import { onPhone } from '../lib/host';
   import { flow } from '../lib/flow.svelte';
   import { languageList, num, productName, t, tn, type Key } from '../lib/i18n.svelte';
   import { live } from '../lib/live.svelte';
@@ -73,13 +74,13 @@
           </li>
         {/each}
       </ul>
-      <button type="button" class="button" onclick={() => app.run('open_path', { path: kept.value?.folder })}>{t('backup.folder')}</button>
+      {#if !onPhone}<button type="button" class="button" onclick={() => app.openPath(kept.value!.folder)}>{t('backup.folder')}</button>{/if}
     </details>
   {/if}
-  <div class="row">
+  {#if !onPhone}<div class="row">
     <span class="label">{t('import')}<small>{t('import.hint', { app: productName })}</small></span>
     <button type="button" class="button" disabled={busy} onclick={choose}>{t('import.choose')}</button>
-  </div>
+  </div>{/if}
 </section>
 
 {#if restoring}

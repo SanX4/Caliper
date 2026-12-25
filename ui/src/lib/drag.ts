@@ -2,6 +2,7 @@
 // take cards have a `data-drop`, and the one below the pointer lights up. Let
 // go, it settles where it belongs now.
 import { putDown } from './flow.svelte';
+import { onPhone } from './host';
 import { hold, swallowClick } from './touch';
 
 const START = 5;
@@ -60,7 +61,8 @@ function lift(e: PointerEvent, card: HTMLElement, dropped: (d: Drop) => void) {
       const b = box.getBoundingClientRect();
       const { overflowX, overflowY } = getComputedStyle(box);
       if (/auto|scroll/.test(overflowY) && box.scrollHeight > box.clientHeight) box.scrollTop += pull(last.y, b.top, b.bottom);
-      if (/auto|scroll/.test(overflowX) && box.scrollWidth > box.clientWidth) box.scrollLeft += pull(last.x, b.left, b.right);
+      // On a phone one column fills the page, and none must fly past.
+      if (/auto|scroll/.test(overflowX) && box.scrollWidth > box.clientWidth) box.scrollLeft += pull(last.x, b.left, b.right) / (onPhone ? 2 : 1);
     }
   };
   const move = (m: PointerEvent) => {

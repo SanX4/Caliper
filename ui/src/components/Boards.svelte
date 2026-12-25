@@ -255,4 +255,30 @@
     margin-top: var(--space-4);
     color: var(--text);
   }
+  :global([data-phone]) {
+    /* One after the other, as wide as the page, and a little of the next. */
+    .panels {
+      grid-template-columns: none;
+      grid-template-rows: 100%;
+      grid-auto-flow: column;
+      grid-auto-columns: calc(100% - 40px);
+      scroll-snap-type: x mandatory;
+      scroll-padding-inline: var(--space-4);
+      overscroll-behavior-x: contain;
+    }
+    /* While a card is carried, the page goes on by itself. */
+    .panels:has(:global(.carried)) {
+      scroll-snap-type: none;
+    }
+    section {
+      scroll-snap-align: start;
+    }
+    .cards {
+      padding-inline-end: var(--space-2);
+      scrollbar-gutter: auto;
+    }
+    .new {
+      height: var(--control);
+    }
+  }
 </style>

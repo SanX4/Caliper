@@ -1,6 +1,7 @@
 <script lang="ts">
   import { rpc, type Settings } from '../lib/api';
   import { app } from '../lib/app.svelte';
+  import { onPhone } from '../lib/host';
   import { clockTime, languageName, num, productName, productVersion, t, weekdayNames, type Key } from '../lib/i18n.svelte';
   import Backups from './Backups.svelte';
   import Icon from './Icon.svelte';
@@ -20,7 +21,7 @@
   let recording = $state<Shortcut | null>(null);
   let taken = $state<string[]>([]);
   let autostart = $state(false);
-  void rpc<{ on: boolean }>('autostart').then((r) => (autostart = r.on), () => {});
+  if (!onPhone) void rpc<{ on: boolean }>('autostart').then((r) => (autostart = r.on), () => {});
 
   const KEYS: [string, Key][] = [
     ['N', 'add.label'],
@@ -92,7 +93,7 @@
 <div class="page">
   <section>
     <h2>{t('settings.general')}</h2>
-    {@render choice('theme', t('theme'), [['system', t('theme.system')], ['light', t('theme.light')], ['dark', t('theme.dark')]])}
+    {@render choice('theme', t('theme'), [['system', t(onPhone ? 'theme.system.phone' : 'theme.system')], ['light', t('theme.light')], ['dark', t('theme.dark')]])}
     {@render choice('language', t('language'), [['en', languageName('en')], ['fa', languageName('fa')]])}
     {@render choice('calendar', t('calendar'), [['jalali', t('calendar.jalali')], ['gregorian', t('calendar.gregorian')]])}
     <div class="row">
@@ -107,20 +108,20 @@
       <span class="label">{t('settings.dayFirst')}</span>
       <Segments label={t('settings.dayFirst')} options={[[true, t('settings.dayFirst.day')], [false, t('settings.dayFirst.month')]]} value={s.day_first} onchange={(first) => app.set({ day_first: first })} />
     </div>
-    <label class="row">
+    {#if !onPhone}<label class="row">
       <span class="label">{t('settings.autostart')}<small>{t('settings.autostart.hint')}</small></span>
       <Switch checked={autostart} onchange={startWithWindows} />
     </label>
-    {@render toggle('widget', t('settings.widget'), t('settings.widget.hint'))}
+    {@render toggle('widget', t('settings.widget'), t('settings.widget.hint'))}{/if}
     {@render toggle('reduce_motion', t('reduceMotion'), t('reduceMotion.hint'))}
-    {@render toggle('low_memory', t('lowMemory'), t('lowMemory.hint'))}
+    {#if !onPhone}{@render toggle('low_memory', t('lowMemory'), t('lowMemory.hint'))}{/if}
   </section>
 
   <section>
     <h2>{t('settings.reminders')}</h2>
     {@render toggle('remind_at_start', t('settings.remind'), t('settings.remind.hint'))}
     {@render length('break_after_min', t('settings.breakAfter'), t('settings.breakAfter.hint'))}
-    {@render length('idle_min', t('settings.idle'), t('settings.idle.hint'))}
+    {#if !onPhone}{@render length('idle_min', t('settings.idle'), t('settings.idle.hint'))}{/if}
   </section>
 
   <section>
@@ -132,7 +133,7 @@
 
   <Backups />
 
-  <section>
+  {#if !onPhone}<section>
     <h2>{t('settings.shortcuts')}</h2>
     {@render shortcut('shortcut_show', t('settings.shortcut.show'))}
     {@render shortcut('shortcut_add', t('settings.shortcut.add'))}
@@ -143,13 +144,13 @@
     {#each KEYS as [keys, label] (keys)}
       <div class="row small"><span class="label">{t(label)}</span><kbd dir="ltr">{keys}</kbd></div>
     {/each}
-  </section>
+  </section>{/if}
 
   <section>
     <h2>{t('about')}</h2>
     <div class="row">
       <span class="label"><span><bdi>{productName} {productVersion}</bdi></span><small>{t('about.license')}</small></span>
-      <button type="button" class="button" onclick={() => app.run('open_path', { path: SOURCE })}>{t('about.source')}</button>
+      <button type="button" class="button" onclick={() => app.openPath(SOURCE)}>{t('about.source')}</button>
     </div>
   </section>
 </div>
@@ -196,6 +197,11 @@
   }
   .page :global(.label:has(small)) {
     flex-basis: 200px;
+  }
+  /* What is chosen stays beside what it is about, as long as a word fits. */
+  :global([data-phone]) .page :global(.label) {
+    flex: 1 1 0;
+    min-width: min-content;
   }
   .amount {
     display: flex;

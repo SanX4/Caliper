@@ -3,12 +3,15 @@
   import { rpc, type Task } from '../lib/api';
   import { app } from '../lib/app.svelte';
   import { t, when } from '../lib/i18n.svelte';
+  import { onPhone } from '../lib/host';
   import { sheet } from '../lib/layers.svelte';
   import { glide } from '../lib/motion';
   import Icon, { type IconName } from './Icon.svelte';
 
   let { onadd }: { onadd: () => void } = $props();
 
+  /** Nobody presses keys on a phone. */
+  const KEYS = /^(N|Ctrl\+.)$/;
   type Entry = { id: string; label: string; icon: IconName; hint?: string; done?: boolean; run: () => void };
 
   let box: HTMLDialogElement;
@@ -50,11 +53,11 @@
       { id: 'undo', label: t('undo.last'), icon: 'undo', hint: 'Ctrl+Z', run: () => app.undo() },
       { id: 'redo', label: t('redo'), icon: 'redo', hint: 'Ctrl+Y', run: () => app.redo() },
       { id: 'theme', label: t(app.dark ? 'theme.toLight' : 'theme.toDark'), icon: app.dark ? 'light' : 'dark', run: () => app.set({ theme: app.dark ? 'light' : 'dark' }) },
-      { id: 'sidebar', label: t('sidebar.toggle'), icon: 'sidebar', hint: 'Ctrl+B', run: () => app.toggleSidebar() },
+      ...(onPhone ? [] : [{ id: 'sidebar', label: t('sidebar.toggle'), icon: 'sidebar', hint: 'Ctrl+B', run: () => app.toggleSidebar() } as Entry]),
       ...(['planner', 'calendar', 'boards', 'habits', 'notes', 'stats', 'endday'] as const).map((view): Entry => ({ id: view, label: t(view), icon: view, run: () => app.go({ view }) })),
       { id: 'focus', label: t('focus'), icon: 'focus', run: () => app.go({ view: 'focus' }) },
       { id: 'settings', label: t('settings'), icon: 'settings', run: () => app.go({ view: 'settings' }) },
-      { id: 'connect', label: t('connect'), icon: 'connect', run: () => app.go({ view: 'connect' }) },
+      ...(onPhone ? [] : [{ id: 'connect', label: t('connect'), icon: 'connect', run: () => app.go({ view: 'connect' }) } as Entry]),
     ];
     if (app.timer.running) all.splice(1, 0, { id: 'stop', label: t('task.stop'), icon: 'pause', run: () => app.toggleTimer(app.timer.task_id!) });
     const q = text.trim().toLowerCase();
@@ -112,10 +115,10 @@
     {#each entries as entry, i (entry.id)}
       <!-- svelte-ignore a11y_click_events_have_key_events -->
       <li role="option" aria-selected={i === at} onpointermove={() => (at = i)} onclick={() => run(entry)}>
-        {#if i === at}<i class="here"></i>{/if}
+        {#if i === at && !onPhone}<i class="here"></i>{/if}
         <Icon name={entry.icon} />
         <span class={['cut own-dir', { done: entry.done }]}>{entry.label}</span>
-        {#if entry.hint}<span class="hint own-dir">{entry.hint}</span>{/if}
+        {#if entry.hint && !(onPhone && commands.includes(entry) && KEYS.test(entry.hint))}<span class="hint own-dir">{entry.hint}</span>{/if}
       </li>
     {:else}
       <li class="none">{t('palette.empty')}</li>
@@ -191,5 +194,21 @@
   }
   .none {
     color: var(--text-2);
+  }
+  :global([data-phone]) {
+    /* What is typed must not move with what is found. */
+    dialog {
+      height: var(--sheet-high);
+    }
+    ul {
+      max-height: none;
+    }
+    li {
+      height: 48px;
+    }
+    li:active {
+      border-radius: var(--radius-m);
+      background: var(--pressed);
+    }
   }
 </style>

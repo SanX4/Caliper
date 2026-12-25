@@ -18,6 +18,8 @@
   "settings": "تنظیمات",
   "theme": "تم",
   "theme.system": "مثل ویندوز",
+  "theme.system.phone": "مثل گوشی",
+  "attach.elsewhere": "این فایل روی کامپیوترته.",
   "theme.light": "روشن",
   "theme.dark": "تیره",
   "theme.toLight": "تم روشن بشه",

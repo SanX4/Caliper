@@ -10,6 +10,7 @@
   import { app } from '../lib/app.svelte';
   import { addDays, dayNumber, duration, locale, longDay, monthShort, monthTitle, num, parseDay, parts, readDuration, relativeDay, spanTitle, t, tn, weekdayShort, type Key } from '../lib/i18n.svelte';
   import { flow } from '../lib/flow.svelte';
+  import { onPhone } from '../lib/host';
   import { live } from '../lib/live.svelte';
   import { turnPart } from '../lib/turnPage';
   import Columns from './Columns.svelte';
@@ -160,7 +161,7 @@
         </section>
       {:else if place.tab === 'worklog' && log.value}
         {#if byDay.length}
-          <div class="tools"><button type="button" class="button" onclick={save}><Icon name="download" size={18} />{t('stats.export')}</button></div>
+          {#if !onPhone}<div class="tools"><button type="button" class="button" onclick={save}><Icon name="download" size={18} />{t('stats.export')}</button></div>{/if}
         {:else}<p class="none">{t('stats.nothing')}</p>{/if}
         {#each byDay as [day, entries] (day)}
           <section class="day">
@@ -395,6 +396,24 @@
   .done {
     text-decoration: line-through;
     text-decoration-color: var(--text-2);
+  }
+  :global([data-phone]) {
+    .move:not(:has(button)) {
+      margin-inline-end: 0;
+    }
+    .entry .field {
+      width: 156px;
+      height: 40px;
+    }
+    .entry button.cut {
+      min-height: 40px;
+    }
+    .tile {
+      padding: var(--space-3);
+    }
+    .tile strong {
+      font-size: 18px;
+    }
   }
   .none {
     padding: var(--space-7) 0;

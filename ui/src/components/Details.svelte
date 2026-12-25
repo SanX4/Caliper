@@ -302,7 +302,7 @@
     {#each task.attachments as a, i (i)}
       <div class="item link">
         <Icon name="file" />
-        <button type="button" class="cut own-dir" title={a.path} onclick={() => app.run('open_path', { path: a.path })}>{a.title}</button>
+        <button type="button" class="cut own-dir" title={a.path} onclick={() => app.openPath(a.path)}>{a.title}</button>
         <button type="button" class="icon-button" aria-label={t('task.delete')} title={t('task.delete')} onclick={() => app.update(task.id, { attachments: task.attachments.filter((_, n) => n !== i) })}><Icon name="close" size={18} /></button>
       </div>
     {/each}

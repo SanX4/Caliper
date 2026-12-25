@@ -18,6 +18,8 @@
   "settings": "Settings",
   "theme": "Theme",
   "theme.system": "Same as Windows",
+  "theme.system.phone": "Same as the phone",
+  "attach.elsewhere": "This file is on your computer.",
   "theme.light": "Light",
   "theme.dark": "Dark",
   "theme.toLight": "Switch to the light theme",

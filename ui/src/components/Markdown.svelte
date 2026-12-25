@@ -29,7 +29,7 @@
         title={p.href}
         onclick={(e) => {
           e.preventDefault();
-          void app.run('open_path', { path: p.href });
+          app.openPath(p.href);
         }}>{@render draw(p.parts)}</a
       >{:else if p.kind === 'strong'}<strong>{@render draw(p.parts)}</strong>{:else if p.kind === 'em'}<em>{@render draw(p.parts)}</em>{:else if p.kind === 'del'}<del>{@render draw(p.parts)}</del>{/if}{/each}
 {/snippet}

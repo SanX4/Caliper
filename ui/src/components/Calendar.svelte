@@ -171,14 +171,15 @@
   };
   const nowAt = $derived(((now.getHours() * 60 + now.getMinutes()) / 60) * HOUR);
 
-  let menu: Menu;
+  let menu = $state<Menu>();
   let subject = $state.raw<Task | null>(null);
   async function openMenu(e: MouseEvent, task: Task) {
     e.preventDefault();
     e.stopPropagation();
+    if (onPhone) return void (app.asking = { task, what: 'menu' });
     subject = task;
     await tick();
-    menu.openAt(e.clientX, e.clientY);
+    menu!.openAt(e.clientX, e.clientY);
   }
 </script>
 
@@ -286,7 +287,7 @@
       {/if}
     </div>
   </div>
-  <Menu bind:this={menu} items={subject ? taskMenu(subject) : []} label={t('task.more')} wide />
+  {#if !onPhone}<Menu bind:this={menu} items={subject ? taskMenu(subject) : []} label={t('task.more')} wide />{/if}
 </div>
 
 <style>

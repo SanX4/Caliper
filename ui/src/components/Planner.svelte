@@ -171,4 +171,31 @@
   .due {
     color: var(--warning-text);
   }
+  :global([data-phone]) {
+    /* One after the other, as wide as the page, and a little of the next. */
+    .days {
+      scroll-snap-type: x mandatory;
+      scroll-padding-inline: var(--space-4);
+      overscroll-behavior-x: contain;
+    }
+    /* While a card is carried, the page goes on by itself. */
+    .days:has(:global(.carried)) {
+      scroll-snap-type: none;
+    }
+    section {
+      scroll-snap-align: start;
+      flex: 0 0 calc(100% - 40px);
+      max-width: none;
+    }
+    .cards {
+      padding-inline-end: var(--space-2);
+      scrollbar-gutter: auto;
+    }
+    .bar {
+      padding-bottom: var(--space-2);
+    }
+    .line {
+      min-height: var(--control);
+    }
+  }
 </style>

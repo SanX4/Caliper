@@ -3,6 +3,7 @@
   import type { Task } from '../lib/api';
   import { app } from '../lib/app.svelte';
   import { carry, type Drop } from '../lib/drag';
+  import { onPhone } from '../lib/host';
   import { duration, num, t, timeOf } from '../lib/i18n.svelte';
   import { taskMenu } from '../lib/taskMenu';
   import Check from './Check.svelte';
@@ -14,7 +15,7 @@
   const done = $derived(app.ticking.has(task.id) ? !task.done : !!task.done);
   const active = $derived(app.timer.task_id === task.id);
   const time = $derived(task.due ? timeOf(task.due) : '');
-  let menu: Menu;
+  let menu = $state<Menu>();
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -25,7 +26,8 @@
   onpointerdown={(e) => dropped && carry(e, dropped)}
   oncontextmenu={(e) => {
     e.preventDefault();
-    menu.openAt(e.clientX, e.clientY);
+    if (onPhone) app.asking = { task, what: 'menu' };
+    else menu!.openAt(e.clientX, e.clientY);
   }}
 >
   <Check small {done} running={active} onchange={(d) => app.setDone([task], d)} />
@@ -40,7 +42,7 @@
       {#if task.estimate_min}<span><Icon name="estimate" size={13} />{duration(task.estimate_min)}</span>{/if}
     </span>
   </div>
-  <Menu bind:this={menu} items={taskMenu(task)} label={t('task.more')} wide />
+  {#if !onPhone}<Menu bind:this={menu} items={taskMenu(task)} label={t('task.more')} wide />{/if}
 </div>
 
 <style>
@@ -123,5 +125,17 @@
   }
   .urgent {
     color: var(--urgent);
+  }
+  :global([data-phone]) {
+    .card > :global(.check) {
+      width: 40px;
+      height: 40px;
+    }
+    .body {
+      padding-top: calc(20px - var(--high-2) / 2);
+    }
+    .card {
+      padding-block: 2px var(--space-2);
+    }
   }
 </style>

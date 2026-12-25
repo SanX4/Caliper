@@ -2,8 +2,10 @@
   import type { Habit } from '../lib/api';
   import { app } from '../lib/app.svelte';
   import { flow } from '../lib/flow.svelte';
+  import { onPhone } from '../lib/host';
   import { addDays, dayNumber, duration, languageList, locale, longDay, num, parseDay, t, weekdayShort } from '../lib/i18n.svelte';
   import { live } from '../lib/live.svelte';
+  import { hold, tremble } from '../lib/touch';
   import HabitEdit from './HabitEdit.svelte';
   import HeatMap from './HeatMap.svelte';
   import Icon from './Icon.svelte';
@@ -56,6 +58,12 @@
   const log = (h: Habit, day: string, change: { add?: number; value?: number }) => app.run('manage_habits', { log: [{ habit: h.id, day, ...change }] });
   /** One tap on a day: done or not, one more, or five more minutes. */
   const tap = (h: Habit, day: string) => (h.kind === 'count' && h.goal === 1 && h.direction === 'build' ? log(h, day, { value: value(h, day) ? 0 : 1 }) : log(h, day, { add: h.kind === 'time' ? 5 : 1 }));
+  /** A right click, or a finger that rests. */
+  function less(e: Event, h: Habit, day: string) {
+    e.preventDefault();
+    if (!value(h, day)) return;
+    void log(h, day, { add: h.kind === 'time' ? -5 : -1 });
+  }
   const goal = (h: Habit) =>
     `${t(h.direction === 'avoid' ? 'habit.lessThan' : 'habit.goalOf', { n: show(h, h.goal) })}${h.weekdays.length < 7 ? ` (${languageList(h.weekdays)})` : ''}`;
   const actions = (h: Habit): MenuItem[] => [
@@ -97,9 +105,10 @@
                   type="button"
                   class={['day press', { met: met(h, d) && (h.direction === 'build' || d < app.today.day), part: value(h, d) > 0 && !met(h, d), off: !wanted(h, d) }]}
                   aria-label={`${h.title}${t('comma')}${longDay(d)}: ${show(h, value(h, d))}`}
-                  title={t('habit.tap')}
-                  onclick={() => tap(h, d)}
-                  oncontextmenu={(e) => (e.preventDefault(), value(h, d) && log(h, d, { add: h.kind === 'time' ? -5 : -1 }))}
+                  title={onPhone ? undefined : t('habit.tap')}
+                  onclick={() => (tremble('tick'), tap(h, d))}
+                  onpointerdown={(e) => e.pointerType === 'touch' && hold(e, e.currentTarget)}
+                  oncontextmenu={(e) => less(e, h, d)}
                   >{#if h.kind === 'count' && h.goal === 1 && h.direction === 'build'}{#if value(h, d)}<Icon name="check" />{/if}{:else if value(h, d) >= 0.5}{h.kind === 'time' ? num(Math.round(value(h, d))) : num(value(h, d))}{:else if h.direction === 'avoid' && d < app.today.day}<Icon name="check" />{/if}</button
                 >
               {/each}
@@ -330,6 +339,21 @@
     .week {
       order: 1;
       flex: 1 0 100%;
+    }
+  }
+  :global([data-phone]) {
+    .week {
+      grid-template-columns: repeat(7, 1fr);
+    }
+    /* The days end where the lines do, and only the menu goes further. */
+    .row {
+      margin-inline-end: 0;
+    }
+    .row > :global(.icon-button:last-child) {
+      margin-inline-end: calc(-1 * var(--bleed));
+    }
+    .put-away {
+      padding-inline-start: 0;
     }
   }
 </style>

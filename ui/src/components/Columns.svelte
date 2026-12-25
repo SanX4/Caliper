@@ -1,6 +1,8 @@
 <script lang="ts">
   // Minutes side by side, one hue. The exact number shows on hover and focus,
-  // and the worklog has all of them as a table.
+  // and the worklog has all of them as a table. A finger shows it as it goes
+  // over the columns; the next touch on the same one opens it.
+  import { onPhone } from '../lib/host';
   import { num, t } from '../lib/i18n.svelte';
 
   type Column = { key: string; label: string; value: number; hint: string };
@@ -19,21 +21,32 @@
     return Math.max(Math.ceil(data.length / 12), width && Math.ceil((data.length * name) / width));
   });
   let over = $state<string | null>(null);
+  let before: string | null = null;
+  function follow(e: PointerEvent) {
+    if (!onPhone) return;
+    if (e.type === 'pointerdown') before = over;
+    const box = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    const part = (e.clientX - box.left) / box.width;
+    const i = Math.floor((document.documentElement.dir === 'rtl' ? 1 - part : part) * data.length);
+    over = data[Math.max(0, Math.min(data.length - 1, i))]?.key ?? null;
+  }
 </script>
 
 <div class="chart" role="group" aria-label={label}>
   <div class="plot">
     {#each lines as l (l)}<span class="grid" style:bottom={`${(l / top) * 100}%`}><small>{num(`${Math.floor(l / 60)}:${String(l % 60).padStart(2, '0')}`)}</small></span>{/each}
-    <div class="columns">
+    <!-- svelte-ignore a11y_no_static_element_interactions -->
+    <div class="columns" onpointerdown={follow} onpointermove={follow}>
       <!-- By place: from one week to another the columns grow and shrink. -->
       {#each data as d, i (i)}
         <!-- svelte-ignore a11y_mouse_events_have_key_events -->
-        <button type="button" class="slot" aria-label={d.hint} onclick={() => onpick?.(d.key)} onmouseenter={() => (over = d.key)} onmouseleave={() => (over = null)} onfocus={() => (over = d.key)} onblur={() => (over = null)}>
+        <button type="button" class="slot" aria-label={d.hint} onclick={() => (!onPhone || before === d.key) && onpick?.(d.key)} onmouseenter={() => onPhone || (over = d.key)} onmouseleave={() => onPhone || (over = null)} onfocus={() => onPhone || (over = d.key)} onblur={() => (over = null)}>
           <span class="bar" style:--empty={d.value > 0 ? `min(100% - 2px, ${(1 - d.value / top) * 100}%)` : '100%'}></span>
-          {#if over === d.key}<span class={['tip', { left: i > data.length / 2 }]}>{d.hint}</span>{/if}
+          {#if over === d.key && !onPhone}<span class={['tip', { left: i > data.length / 2 }]}>{d.hint}</span>{/if}
         </button>
       {/each}
     </div>
+    {#if onPhone && over}<span class="tip above">{data.find((d) => d.key === over)?.hint}</span>{/if}
   </div>
   <div class="names" aria-hidden="true" bind:clientWidth={width}>{#each data as d, i (d.key)}<span>{i % every ? '' : d.label}</span>{/each}</div>
   {#if !most}<p class="none">{t('stats.nothing')}</p>{/if}
@@ -67,6 +80,9 @@
   .names {
     display: flex;
     height: 100%;
+  }
+  .columns {
+    touch-action: pan-y;
   }
   .slot {
     position: relative;
@@ -127,6 +143,16 @@
     transition:
       opacity var(--smooth) var(--ease),
       translate var(--time-open) var(--spring-open);
+  }
+  /* Across the page, where no side can cut it off. */
+  .tip.above {
+    bottom: calc(100% - 28px);
+    inset-inline: -52px 0;
+    width: fit-content;
+    max-width: calc(100% + 52px);
+    margin-inline: auto;
+    white-space: normal;
+    text-align: center;
   }
   .tip.left {
     inset-inline: auto 50%;

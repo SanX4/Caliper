@@ -11,6 +11,7 @@ import android.webkit.WebViewClient
 import androidx.webkit.JavaScriptReplyProxy
 import androidx.webkit.WebViewCompat
 import java.io.IOException
+import org.json.JSONObject
 
 /** The screens in a web view, and the talk with them: ui/src/lib/host.ts. */
 @SuppressLint("SetJavaScriptEnabled")
@@ -18,6 +19,10 @@ class Page(private val activity: Activity, private val shell: Shell) {
     /** What the page asks the app itself for. Called on the main thread. */
     interface Shell {
         fun command(name: String, args: String): String
+        /** What the core cannot do, because it needs Android. */
+        val own: Set<String>
+        /** Does one of them. Returns what went wrong as JSON, or null. */
+        fun method(name: String, params: JSONObject): String?
         /** The page has gone, for want of memory: make another. */
         fun lost()
     }
@@ -63,6 +68,11 @@ class Page(private val activity: Activity, private val shell: Shell) {
         val args = message.substring(end + 1)
         if (head[1] != "rpc") {
             reply.postMessage("+${head[0]}\n${shell.command(head[1], args)}")
+            return
+        }
+        if (head[2] in shell.own) {
+            val error = shell.method(head[2], JSONObject(args))
+            reply.postMessage(if (error != null) "-${head[0]}\n$error" else "+${head[0]}\nnull")
             return
         }
         Core.worker.execute {

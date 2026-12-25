@@ -140,6 +140,10 @@
   .line :global(.rule:hover) {
     color: var(--text-strong);
   }
+  :global([data-phone]) .rules :global(.rule),
+  :global([data-phone]) .line :global(.rule) {
+    height: 40px;
+  }
   .bad {
     padding-top: var(--space-2);
     font-size: var(--size-1);

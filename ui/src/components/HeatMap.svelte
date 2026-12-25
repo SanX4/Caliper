@@ -1,13 +1,14 @@
 <script lang="ts">
   // A year of days in weeks; the stronger the color, the more was done.
   import { app } from '../lib/app.svelte';
+  import { onPhone } from '../lib/host';
   import { addDays, longDay, monthShort, parseDay, parts, t, weekdayShort } from '../lib/i18n.svelte';
 
   let { days, full, label, format }: { days: Record<string, number>; /** The amount with the strongest color. */ full: number; label: string; format: (n: number) => string } = $props();
 
   const WEEKS = 53;
   const GAP = 2;
-  const LEAST = 9;
+  const LEAST = onPhone ? 13 : 9;
   /** Room for the names of the days, at least. */
   const NAMES = 32;
 
@@ -48,7 +49,7 @@
       <div class="months" aria-hidden="true">{#each months as m (m.w)}<span style:grid-column={m.w + 1}>{m.name}</span>{/each}</div>
       <div class="names" aria-hidden="true">{#each [0, 2, 4] as i (i)}<span style:grid-row={i + 1}>{weekdayShort(addDays(first, i), true)}</span>{/each}</div>
       <!-- svelte-ignore a11y_no_static_element_interactions -->
-      <div class="days" role="img" aria-label={label} onpointerover={(e) => (over = (e.target as HTMLElement).dataset.day ?? null)} onpointerleave={() => (over = null)}>
+      <div class="days" role="img" aria-label={label} onpointerover={(e) => (over = (e.target as HTMLElement).dataset.day ?? null)} onpointerleave={() => onPhone || (over = null)}>
         {#each cells as d (d)}<i data-day={d} style:background={`var(--heat-${level(days[d])})`}></i>{/each}
       </div>
     </div>

@@ -294,6 +294,12 @@ class App {
     }
   }
 
+  /** A link, or a file. The files of a task are on the computer. */
+  openPath(path: string) {
+    if (onPhone && !/^(https?|mailto|tel):/i.test(path)) return this.say(t('attach.elsewhere'));
+    void this.run('open_path', { path });
+  }
+
   update = (id: string, changes: object) => this.run('update_tasks', { tasks: [{ id, ...changes }] });
 
   async setDone(tasks: Task[], done: boolean) {

@@ -1,6 +1,7 @@
 <script lang="ts">
   // A form over the page. It is there as long as it is needed.
   import { onMount, type Snippet } from 'svelte';
+  import { onPhone } from '../lib/host';
   import { t } from '../lib/i18n.svelte';
   import { sheet } from '../lib/layers.svelte';
   import { leaving } from '../lib/motion';
@@ -19,7 +20,11 @@
   let box: HTMLDialogElement;
   onMount(() => {
     box.showModal();
-    box.querySelector<HTMLElement>('input, textarea')?.focus();
+    const first = box.querySelector<HTMLInputElement>('input, textarea');
+    if (!onPhone || first?.value === '') return first?.focus();
+    // The keyboard comes when there is something to write, and not before.
+    box.tabIndex = -1;
+    box.focus();
   });
 </script>
 
@@ -68,5 +73,14 @@
     justify-content: flex-end;
     gap: var(--space-2);
     margin-top: var(--space-5);
+  }
+  :global([data-phone]) {
+    form {
+      padding: var(--space-2) var(--space-4) var(--space-4);
+    }
+    .buttons > :global(.button) {
+      flex: 1;
+      height: 48px;
+    }
   }
 </style>

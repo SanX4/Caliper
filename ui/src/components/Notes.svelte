@@ -126,4 +126,8 @@
   .on {
     color: var(--brand);
   }
+  :global([data-phone]) footer .icon-button {
+    width: var(--control);
+    height: 40px;
+  }
 </style>
