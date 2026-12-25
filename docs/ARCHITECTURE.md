@@ -26,6 +26,7 @@ with backups.
 | `crates/protocol` | The contract between the programs, the named pipe, and the product's names |
 | `crates/cli` | `caliper-cli.exe`: the command line and the MCP server |
 | `crates/shell` | What both apps say outside their screens: notifications, the task at hand, files |
+| `crates/sync` | The link between a phone and the computer: pairing, encryption, finding each other |
 | `crates/mobile` | The core as the Android app calls it, and what Android is to show and when |
 | `src-tauri` | `caliper.exe`: window, tray, notifications, shortcuts, the small window, connecting AI apps |
 | `ui` | The interface, in Svelte 5. Translations are in `ui/src/i18n` |
@@ -59,7 +60,7 @@ take a hundred megabytes.
 ## On Android
 
 The same screens run in the system's web view and reach the core through `crates/mobile` instead of
-Tauri. The app has no server, no service and no permission for the network.
+Tauri. The app has no server and no service, and uses the network only for the user's own computer.
 
 - After every change, and whenever Android wakes the app, the core is asked for a `look`
   (`crates/mobile/src/look.rs`): what to notify of, what the running timer and the widget show, and
@@ -76,6 +77,32 @@ Tauri. The app has no server, no service and no permission for the network.
   way. Buttons outside the app start it again without the web view.
 - The language of the app decides what is said. Only the names that Android's own lists show follow
   the phone; Gradle takes them from the same translations.
+
+## Phone and computer
+
+`crates/core/src/sync.rs` decides what is sent and what stays, and knows no network. `crates/sync` is
+the rest.
+
+- Triggers note the moment of each changed field, in a clock that never goes back. A batch holds the
+  rows changed since the last one that the other side confirmed. For each field the later moment
+  wins; a deleted row stays noted as deleted. A link that breaks off at any point only means that
+  something is sent twice. `sync/tests.rs` lets three devices do random things and lose their link at
+  random, and compares them.
+- Steps of AIs go along with their old values, so that either device can show and undo them.
+- The timer belongs to the device that started it, which books its time. Others show it, and can
+  stop it.
+- The computer listens on port 47315 while it has a phone or shows a code. The phone calls the
+  addresses it knows, and asks around in its network when none answers. Keys are in `devices.json`
+  beside the database, never in a backup.
+- The first time, both use a code of 60 bits in a Noise `XXpsk0` handshake, and somebody says yes on
+  the computer. Later it is `IK` with the keys from then. A backup is made on both before the lists
+  come together.
+- While the app is open the link stays open and changes go over at once. While it is closed,
+  `Sync.kt` calls once an hour as an Android job.
+- An app made for Android 17 (`targetSdk` 37) has to ask the user for `ACCESS_LOCAL_NETWORK` before it
+  may do this. With 36 Android gives it by itself.
+
+`node scripts/link-check.mjs` connects the packaged Windows app and the phone's screens.
 
 ## AI apps
 

@@ -141,10 +141,10 @@
     <button type="button" class="link search" title="Ctrl+K" onclick={() => (app.palette = true)}>
       <span class="icon"><Icon name="search" /></span><span class="cut">{t('search')}</span>
     </button>
-    {#if !onPhone}<button type="button" class="link connect" aria-current={app.route.view === 'connect' ? 'page' : undefined} onclick={() => app.go({ view: 'connect' })}>
+    <button type="button" class="link connect" aria-current={app.route.view === 'connect' ? 'page' : undefined} onclick={() => app.go({ view: 'connect' })}>
       {#if app.route.view === 'connect'}<i class="here"></i>{/if}
-      <span class="icon"><Icon name="connect" /></span><span class="cut">{t('connect')}</span>
-    </button>{/if}
+      <span class="icon"><Icon name={onPhone ? 'computer' : 'connect'} /></span><span class="cut">{t(onPhone ? 'connect.computer' : 'connect')}</span>
+    </button>
     <button type="button" class="link settings" aria-current={app.route.view === 'settings' ? 'page' : undefined} onclick={() => app.go({ view: 'settings' })}>
       {#if app.route.view === 'settings'}<i class="here"></i>{/if}
       <span class="icon"><Icon name="settings" /></span><span class="cut">{t('settings')}</span>

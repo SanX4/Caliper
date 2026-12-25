@@ -36,7 +36,7 @@ class Page(private val activity: Activity, private val shell: Shell) {
     private var port: JavaScriptReplyProxy? = null
     /** What holds until it is said anew, for a page that begins to listen. */
     private val standing = LinkedHashMap<String, String>()
-    private val hears = { change: String -> view.post { say("changed", change) }; Unit }
+    private val hears = { event: String, json: String -> view.post { say(event, json) }; Unit }
 
     init {
         view.settings.javaScriptEnabled = true

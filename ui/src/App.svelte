@@ -9,6 +9,7 @@
   import { FULL } from './lib/places';
   import Boards from './components/Boards.svelte';
   import Calendar from './components/Calendar.svelte';
+  import Computer from './components/Computer.svelte';
   import Connect from './components/Connect.svelte';
   import Details from './components/Details.svelte';
   import EndDay from './components/EndDay.svelte';
@@ -26,6 +27,7 @@
   import Settings from './components/Settings.svelte';
   import Sheet from './components/Sheet.svelte';
   import Sidebar from './components/Sidebar.svelte';
+  import Steps from './components/Steps.svelte';
   import Stats from './components/Stats.svelte';
   import TaskSheets from './components/TaskSheets.svelte';
   import Toasts from './components/Toasts.svelte';
@@ -40,7 +42,7 @@
     endday: EndDay,
     focus: Focus,
     settings: Settings,
-    connect: Connect,
+    connect: onPhone ? Computer : Connect,
   };
   const Page = $derived(PAGES[app.route.view]);
 
@@ -185,6 +187,7 @@
     <Sheet open={!!app.openId && !!app.details} label={app.details?.title ?? ''} onclose={() => app.close()}>
       {#if app.details}{#key app.details.id}<Details />{/key}{/if}
     </Sheet>
+    <Sheet open={app.steps} label={t('steps')} onclose={() => (app.steps = false)}><Steps /></Sheet>
   {:else if app.openId}
     <aside class="details" transition:aside onintrostart={(e) => e.currentTarget.classList.remove('gone')} onoutrostart={(e) => e.currentTarget.classList.add('gone')}>
       {#if app.details}{#key app.details.id}<Details />{/key}{/if}

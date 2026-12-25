@@ -35,10 +35,12 @@ object Outside {
     @Volatile
     var whenItSpeaks: (() -> Unit)? = null
 
-    /** Soon: changes often come several at a time. From the main thread. */
+    /** Soon: changes often come several at a time. */
     fun soon(context: Context) {
-        late?.let(main::removeCallbacks)
-        late = Runnable { now(context) }.also { main.postDelayed(it, 400) }
+        main.post {
+            late?.let(main::removeCallbacks)
+            late = Runnable { now(context) }.also { main.postDelayed(it, 400) }
+        }
     }
 
     fun now(context: Context) {
@@ -58,7 +60,7 @@ object Outside {
         ring(context, seen.getLong("next_ms"))
         Notes.update(context, seen)
         if (seen.getBoolean("speaks")) whenItSpeaks?.invoke()
-        if (seen.getBoolean("new_day")) Core.listener?.invoke("""{"by_kind":"system"}""")
+        if (seen.getBoolean("new_day")) Core.listener?.invoke("changed", """{"by_kind":"system"}""")
 
         val now = seen.getJSONObject("widget")
         val before = hand
@@ -68,6 +70,7 @@ object Outside {
         if (face != tile) TileService.requestListeningState(context, ComponentName(context, TimerTile::class.java))
         tile = face
         name(context, seen.getJSONObject("words"))
+        Sync.plan(context, seen.getBoolean("away"))
     }
 
     /** The one alarm there is: for whatever comes next. */

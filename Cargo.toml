@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/core", "crates/protocol", "crates/cli", "crates/mobile", "crates/shell", "src-tauri"]
+members = ["crates/core", "crates/protocol", "crates/cli", "crates/mobile", "crates/shell", "crates/sync", "src-tauri"]
 
 [workspace.package]
 version = "0.3.1"
@@ -14,6 +14,9 @@ publish = false
 caliper-core = { path = "crates/core" }
 caliper-protocol = { path = "crates/protocol" }
 caliper-shell = { path = "crates/shell" }
+caliper-sync = { path = "crates/sync" }
+# For devices to talk in private.
+snow = { version = "0.10.3", default-features = false, features = ["std", "use-curve25519", "use-chacha20poly1305", "use-blake2", "use-getrandom"] }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
 

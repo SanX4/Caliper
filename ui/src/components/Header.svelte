@@ -11,7 +11,7 @@
     const r = app.route;
     if (r.view === 'project') return { icon: 'project', title: app.lists.projects.find((p) => p.id === r.id)?.title ?? '', color: app.colorOf(r.id) };
     if (r.view === 'tag') return { icon: 'tag', title: app.lists.tags.find((g) => g.id === r.id)?.title ?? '', color: app.lists.tags.find((g) => g.id === r.id)?.color ?? 'var(--tag)' };
-    return { icon: r.view, title: t(r.view as Key), color: 'var(--primary)' };
+    return { icon: onPhone && r.view === 'connect' ? 'computer' : r.view, title: t(onPhone && r.view === 'connect' ? 'connect.computer' : (r.view as Key)), color: 'var(--primary)' };
   });
   const menu = $derived(app.route.view === 'project' ? projectMenu(app.route.id) : app.route.view === 'tag' ? tagMenu(app.route.id) : null);
   const running = $derived(app.timer.running);

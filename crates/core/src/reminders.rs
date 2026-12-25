@@ -215,7 +215,7 @@ pub fn answer_busy(cx: &Cx, params: Value) -> Result<Value> {
 pub fn without_break(cx: &Cx) -> Result<i64> {
     let state: State = cx.runtime("reminders")?.unwrap_or_default();
     let work = state.work.filter(|w| w.goes_on(cx));
-    let running = timer::status(cx)?["running"] == true;
+    let running = timer::running(cx)?.is_some();
     Ok(work.map_or(0, |w| if running { cx.now.ms } else { w.to } - w.from))
 }
 

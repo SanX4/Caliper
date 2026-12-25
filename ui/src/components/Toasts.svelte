@@ -23,6 +23,9 @@
           }}>{t('undo')}</button
         >
       {/if}
+      {#if toast.steps}
+        <button type="button" class="undo press" onclick={() => (app.dismiss(toast.id), (app.steps = true))}>{t('steps.show')}</button>
+      {/if}
       <button type="button" class="x press" aria-label={t('close')} onclick={() => app.dismiss(toast.id)}><Icon name="close" size={18} /></button>
     </div>
   {/each}

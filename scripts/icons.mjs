@@ -34,6 +34,7 @@ const NAMES = {
   flag: 'flag',
   settings: 'settings',
   connect: 'smart_toy',
+  computer: 'computer',
   file: 'attach_file',
   play: 'play_arrow',
   pause: 'pause',

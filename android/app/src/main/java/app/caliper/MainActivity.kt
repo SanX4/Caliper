@@ -5,6 +5,8 @@ import android.app.ActivityManager
 import android.app.usage.UsageStatsManager
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.Network
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -37,6 +39,10 @@ class MainActivity : ComponentActivity(), Page.Shell {
     /** Where the page is to go, until it asks. */
     private var target: String? = null
     private val files = Files(this)
+    /** Back in the network at home: the computer may be there again. */
+    private val network = object : ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(network: Network) = meet(true)
+    }
     private val askToNotify = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
     /** On while something in the page is there to go back from. The page shows
@@ -86,9 +92,21 @@ class MainActivity : ComponentActivity(), Page.Shell {
         target = when (intent.action) {
             Outside.GO -> intent.data?.schemeSpecificPart?.takeIf { it != "{}" }
             Intent.ACTION_SEND -> shared(intent)
+            Intent.ACTION_VIEW -> code(intent)
             else -> null
         } ?: target
     }
+
+    /** Read from the screen of the computer with the phone's own camera. Any web
+        page can hold such a link too, so the page asks before it does anything. */
+    private fun code(intent: Intent): String? {
+        val link = intent.data?.takeIf { it.isHierarchical } ?: return null
+        val code = link.getQueryParameter("c") ?: return null
+        return JSONObject().put("view", "connect").put("code", code).put("addresses", link.getQueryParameter("a").orEmpty()).toString()
+    }
+
+    /** The computer, while the app is in front. */
+    private fun meet(on: Boolean) = Core.worker.execute { Core.call(if (on) "link_open" else "link_close", "{}") }
 
     /** The first line becomes the title. What does not fit there is kept below. */
     private fun shared(intent: Intent): String? {
@@ -102,6 +120,12 @@ class MainActivity : ComponentActivity(), Page.Shell {
     override fun onStart() {
         super.onStart()
         frame.removeCallbacks(leave)
+        show()
+        // Calls back at once for the network there is.
+        getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(network)
+    }
+
+    private fun show() {
         if (page == null) {
             page = Page(this, this).also { frame.addView(it.view) }
             ViewCompat.requestApplyInsets(frame)
@@ -114,6 +138,8 @@ class MainActivity : ComponentActivity(), Page.Shell {
 
     override fun onStop() {
         super.onStop()
+        getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(network)
+        meet(false)
         page?.view?.onPause()
         Outside.whenItSpeaks = null
         Outside.now(this)
@@ -130,7 +156,7 @@ class MainActivity : ComponentActivity(), Page.Shell {
 
     override fun lost() {
         closePage()
-        if (!isDestroyed && window.decorView.isShown) onStart()
+        if (!isDestroyed && window.decorView.isShown) show()
     }
 
     private fun closePage() {

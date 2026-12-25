@@ -113,6 +113,24 @@ caliper-cli call get_report
 
 Two more for all of Windows, to show Caliper and to write a task, can be set in **Settings**.
 
+## Connect a phone
+
+With Caliper for Android, the phone and the computer have the same tasks, straight from one to the
+other and encrypted.
+
+1. On the computer, open **Settings > Phone** and press **Show the code**. If Windows asks, allow
+   Caliper in private networks.
+2. Point the camera of the phone at the code and open the link, or type the code in Caliper on the
+   phone under **More > My computer**. Press **Connect**.
+3. Say yes on the computer. Both make a backup, and then the two lists become one.
+
+Both have to be in the same Wi-Fi or in Tailscale, and Caliper has to run on the computer. With the
+app open, changes go over at once. With it closed, about once an hour, which can be switched off.
+When both changed the same task, the newest value of each field stays.
+
+What an AI does on the computer shows on the phone too. **My computer > What the AI did** lists it all
+with **Undo**. **Disconnect**, on either side, ends it and leaves the tasks on both.
+
 ## Backups and import
 
 **Settings > Data and backups** makes a backup, restores one and opens their folder. A backup is made

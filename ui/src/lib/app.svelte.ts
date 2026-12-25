@@ -37,7 +37,8 @@ export interface Editing {
 const PAGES = new Set<Route['view']>(['planner', 'calendar', 'boards', 'habits', 'notes', 'stats', 'endday', 'focus', 'settings', 'connect'] satisfies Page[]);
 /** What a new task gets where its text does not say otherwise. */
 export type AddBase = { due?: string; project?: string; add_tags?: string[]; notes?: string };
-export type Toast = { id: number; text: string; undo?: number; bad?: boolean };
+/** `steps`: it leads to the list of what AIs did. */
+export type Toast = { id: number; text: string; undo?: number; steps?: boolean; bad?: boolean };
 
 const MINUTE = 60000;
 
@@ -75,6 +76,10 @@ class App {
   shared = $state.raw<string | null>(null);
   /** All the screens, projects and tags, on a phone. */
   more = $state(false);
+  /** The list of what AIs did, on a phone. */
+  steps = $state(false);
+  /** The code of a computer, from the camera of the phone. */
+  invited = $state.raw<{ code: string; addresses: string[] } | null>(null);
   /** What a finger wants for a task: its menu, or another day. */
   asking = $state.raw<{ task: Task; what: 'menu' | 'day' } | null>(null);
   /** Set when a new task is for a certain place, such as a day of the planner. */
@@ -495,28 +500,32 @@ class App {
 
   // Messages
 
-  say(text: string, more: { undo?: number; bad?: boolean } = {}) {
+  say(text: string, more: Omit<Toast, 'id' | 'text'> = {}) {
     const toast = { id: ++this.#toastId, text, ...more };
     // Only messages that offer something are worth keeping next to a new one.
-    this.toasts = [...this.toasts.filter((x) => x.undo || x.bad).slice(-2), toast];
-    setTimeout(() => this.dismiss(toast.id), more.undo || more.bad ? 9000 : 3500);
+    this.toasts = [...this.toasts.filter((x) => x.undo || x.steps || x.bad).slice(-2), toast];
+    setTimeout(() => this.dismiss(toast.id), more.undo || more.steps || more.bad ? 9000 : 3500);
   }
 
   dismiss(id: number) {
     this.toasts = this.toasts.filter((x) => x.id !== id);
   }
 
-  #onChange(change: Change) {
+  #onChange(change: Change): void {
     if (change.action === 'restore_backup') {
       this.close();
       void this.#readSettings();
     }
     void this.refresh();
+    if (change.steps) {
+      // Some settings belong to both devices.
+      void this.#readSettings();
+      return this.#onSteps(change.steps, change.count ?? 0);
+    }
     const items = change.changes?.items ?? [];
     const n = change.changes?.count ?? 0;
     if (!change.change_id || !n || change.action === 'undo' || change.action === 'redo') return;
     const undo = change.change_id;
-    const actions = new Set(items.map((i) => i.action));
     const title = items[0].title;
     if (change.by_kind === 'user') {
       if (change.action === 'delete_tasks') this.say(tn('you.deleted', n, { title }), { undo });
@@ -529,14 +538,20 @@ class App {
       }
       return;
     }
-    const known = ['created', 'updated', 'completed', 'deleted'].find((a) => actions.size === 1 && actions.has(a));
-    const what = known || n === 1 ? tn(`ai.${known ?? 'updated'}`, n, { title }) : tn('ai.mixed', n);
-    this.say(t('ai.did', { name: change.by_kind === 'cli' ? t('commandLine') : readableName(change.by ?? ''), what }), { undo });
+    this.say(stepText(change), { undo });
+  }
+
+  /** AIs did something on the computer. Often much of it arrives at once. */
+  #onSteps(steps: Change[], count: number): void {
+    if (count === 1 && steps.length) return this.#onChange({ ...steps[0], action: undefined });
+    const names = new Set(steps.map((s) => s.by));
+    if (count) this.say(t('ai.did', { name: names.size === 1 ? readableName(steps[0].by ?? '') : t('ai'), what: tn('ai.mixed', count) }), { steps: true });
   }
 
   async #takeTarget() {
-    const target = await rpc<{ view?: string; id?: string; task?: string; add?: boolean; text?: string; notes?: string } | null>('take_target').catch(() => null);
+    const target = await rpc<{ view?: string; code?: string; addresses?: string; id?: string; task?: string; add?: boolean; text?: string; notes?: string } | null>('take_target').catch(() => null);
     if (!target) return;
+    if (target.code) this.invited = { code: target.code, addresses: (target.addresses ?? '').split(',').filter(Boolean) };
     if (target.view) this.go({ view: target.view, id: target.id } as Route);
     if (target.task) this.open(target.task);
     if (!target.add) return;
@@ -549,5 +564,14 @@ class App {
 
 /** "claude-code" is a program's name; people know it as "Claude Code". */
 const readableName = (name: string) => name.replace(/[-_]/g, ' ').replace(/\b[a-z]/g, (c) => c.toUpperCase());
+
+/** "Claude added 3 items" */
+export function stepText(change: Change): string {
+  const { items = [], count = 0 } = change.changes ?? {};
+  const actions = new Set(items.map((i) => i.action));
+  const known = ['created', 'updated', 'completed', 'deleted'].find((a) => actions.size === 1 && actions.has(a));
+  const what = known || count === 1 ? tn(`ai.${known ?? 'updated'}`, count, { title: items[0]?.title }) : tn('ai.mixed', count);
+  return t('ai.did', { name: change.by_kind === 'cli' ? t('commandLine') : readableName(change.by ?? ''), what });
+}
 
 export const app = new App();

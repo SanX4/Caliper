@@ -4,6 +4,7 @@
   import { onPhone } from '../lib/host';
   import { clockTime, languageName, num, productName, productVersion, t, weekdayNames, type Key } from '../lib/i18n.svelte';
   import Backups from './Backups.svelte';
+  import Phones from './Phones.svelte';
   import Ringing from './Ringing.svelte';
   import Icon from './Icon.svelte';
   import Menu from './Menu.svelte';
@@ -133,6 +134,7 @@
     {@render length('long_break_min', t('settings.longBreak'))}
   </section>
 
+  {#if !onPhone}<Phones />{/if}
   <Backups />
 
   {#if !onPhone}<section>

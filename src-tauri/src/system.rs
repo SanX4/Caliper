@@ -1,7 +1,8 @@
-//! Shortcuts that work anywhere in Windows, waking up from sleep, and opening
-//! files and addresses.
+//! Shortcuts that work anywhere in Windows, waking up from sleep, opening files
+//! and addresses, and where this computer is in its networks.
 
 use caliper_protocol::ApiError;
+use std::net::Ipv4Addr;
 use std::path::{Path, PathBuf};
 use std::sync::{mpsc, Mutex, PoisonError};
 use std::time::Duration;
@@ -264,6 +265,58 @@ pub fn open_path(path: &str) -> Result<(), ApiError> {
     }
 }
 
+/// Where other devices can reach this computer: first in the networks that lead
+/// anywhere, such as the one at home, then in ones like Tailscale, and last in
+/// those that may only be between this computer and a virtual one.
+pub fn addresses() -> Vec<Ipv4Addr> {
+    use windows_sys::Win32::NetworkManagement::IpHelper::{
+        GetAdaptersAddresses, GAA_FLAG_INCLUDE_GATEWAYS, GAA_FLAG_SKIP_ANYCAST, GAA_FLAG_SKIP_DNS_SERVER,
+        GAA_FLAG_SKIP_MULTICAST, IP_ADAPTER_ADDRESSES_LH,
+    };
+    use windows_sys::Win32::NetworkManagement::Ndis::IfOperStatusUp;
+    use windows_sys::Win32::Networking::WinSock::{AF_INET, SOCKADDR_IN};
+    let flags = GAA_FLAG_INCLUDE_GATEWAYS | GAA_FLAG_SKIP_ANYCAST | GAA_FLAG_SKIP_MULTICAST | GAA_FLAG_SKIP_DNS_SERVER;
+    // Of u64, as what is written there has pointers in it.
+    let mut room = vec![0u64; 4096];
+    let mut found = Vec::new();
+    unsafe {
+        for _ in 0..3 {
+            let mut size = (room.len() * 8) as u32;
+            let first = room.as_mut_ptr().cast::<IP_ADAPTER_ADDRESSES_LH>();
+            match GetAdaptersAddresses(AF_INET as u32, flags, std::ptr::null(), first, &mut size) {
+                0 => {
+                    let mut adapter = first.cast_const();
+                    while let Some(a) = adapter.as_ref() {
+                        adapter = a.Next;
+                        if a.OperStatus != IfOperStatusUp {
+                            continue;
+                        }
+                        let mut address = a.FirstUnicastAddress;
+                        while let Some(u) = address.as_ref() {
+                            address = u.Next;
+                            let at = &*u.Address.lpSockaddr.cast::<SOCKADDR_IN>();
+                            let ip = Ipv4Addr::from(u32::from_be(at.sin_addr.S_un.S_addr));
+                            if !ip.is_loopback() && !ip.is_link_local() {
+                                let rank = match (ip.is_private(), a.FirstGatewayAddress.is_null()) {
+                                    (true, false) => 0,
+                                    (false, _) => 1,
+                                    (true, true) => 2,
+                                };
+                                found.push((rank, ip));
+                            }
+                        }
+                    }
+                    break;
+                }
+                // It says how much it needs.
+                _ => room = vec![0; size as usize / 8 + 1],
+            }
+        }
+    }
+    found.sort_by_key(|(rank, _)| *rank);
+    found.into_iter().map(|(_, ip)| ip).collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -305,5 +358,11 @@ mod tests {
         for other in ["file:///c:/a.exe", "ms-settings:", r"\\server\share\a.pdf", "notes.txt", "calc", ""] {
             assert_eq!(way(other, false), None, "{other}");
         }
+    }
+
+    #[test]
+    fn a_computer_knows_where_it_is() {
+        let found = addresses();
+        assert!(found.iter().all(|ip| !ip.is_loopback() && !ip.is_unspecified()));
     }
 }

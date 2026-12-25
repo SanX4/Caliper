@@ -47,3 +47,17 @@ Two sets of rules or screens would drift apart. The shell holds only what needs 
 ## 12. On a phone nothing stays running
 No service and no regular waking: one exact alarm for whatever comes next, and Android's own clock
 for running time. That is what keeps the battery out of it.
+
+## 13. Phone and computer talk to each other, with no server
+Tasks stay with their owner, and nothing has to be paid for or kept running. The price is that both
+have to be in reach of each other.
+
+## 14. The computer opens a port only for those who connect a phone
+This changes decision 5 for them alone, and only while a phone is connected or invited. Who has no
+key gets no answer but a closed door: every message is encrypted with Noise, a key comes into the
+list only through a code of five minutes and a yes on the computer, and AI apps still cannot get in
+this way.
+
+## 15. The newest value of each field stays
+Comparing whole tasks would lose a new title to a new date. Time that was worked is added up instead,
+as both have worked it. A repeating task has the same id on both, so a day has it once.

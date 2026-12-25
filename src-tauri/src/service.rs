@@ -12,10 +12,12 @@ use caliper_protocol::product::DATABASE;
 use caliper_protocol::{Actor, ActorKind, ApiError};
 use caliper_shell::notes::Away;
 use caliper_shell::words::word;
-use caliper_shell::{files, glance};
+use caliper_shell::{arrival, files, glance};
+use caliper_sync::{Host, Link, News, Options};
 use serde_json::{json, Value};
+use std::net::Ipv4Addr;
 use std::path::{Path, PathBuf};
-use std::sync::{mpsc, Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{mpsc, Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, Manager};
 
@@ -37,6 +39,8 @@ pub struct Service {
     idle: Mutex<Idle>,
     /// The task the tray shows.
     in_tray: Mutex<Option<String>>,
+    /// The phones that have the same data.
+    link: OnceLock<Arc<Link>>,
     started: Instant,
 }
 
@@ -78,9 +82,17 @@ impl Service {
             shortcuts,
             idle: Mutex::default(),
             in_tray: Mutex::new(None),
+            link: OnceLock::new(),
             started: Instant::now(),
         });
         service.set_shortcuts();
+        let name = std::env::var("COMPUTERNAME").unwrap_or_else(|_| "Windows".into());
+        // Listening for others makes the firewall ask whoever is at the keyboard.
+        let options = Options { name, phone: false, local: window::testing() };
+        match Link::new(data_dir, service.clone(), options) {
+            Ok(link) => drop(service.link.set(link)),
+            Err(e) => eprintln!("no phone can connect: {}", e.message),
+        }
         let waker = Mutex::new(service.wake.clone());
         system::on_resume(move || {
             let _ = lock(&waker).send(());
@@ -172,6 +184,9 @@ impl Service {
 
     pub fn shut_down(&self) {
         let _ = lock(&self.store).shut_down();
+        if let Some(link) = self.link.get() {
+            link.part();
+        }
     }
 
     pub fn handle(
@@ -181,6 +196,11 @@ impl Service {
         actor: &Actor,
         key: Option<&str>,
     ) -> Result<Value, ApiError> {
+        if let Some(link) = self.link.get().filter(|_| actor.kind == ActorKind::User) {
+            if let Some(answer) = link.handle(method, &params) {
+                return answer.map(with_picture);
+            }
+        }
         match method {
             "open_app" => return self.open(params, actor),
             // Only the installer and the user close it.
@@ -231,6 +251,9 @@ impl Service {
         }
         if let Some(change) = &reply.change {
             let _ = self.wake.send(());
+            if let Some(link) = self.link.get() {
+                link.changed();
+            }
             self.update_tray(matches!(method, "set_settings" | "restore_backup"));
             let event = json!({
                 "by": actor.name, "by_kind": actor.kind, "action": method,
@@ -316,4 +339,45 @@ impl Service {
         window::open(&self.app);
         Ok(json!({ "opened": true, "at": target }))
     }
+}
+
+/// The core's part of talking to phones.
+impl Host for Service {
+    fn with(&self, f: &mut dyn FnMut(&mut Store)) {
+        f(&mut lock(&self.store))
+    }
+
+    fn addresses(&self) -> Vec<Ipv4Addr> {
+        system::addresses()
+    }
+
+    fn heard(&self, news: News) {
+        match news {
+            News::Link => {
+                if let Some(link) = self.link.get() {
+                    let _ = self.app.emit("link", with_picture(link.state()));
+                }
+            }
+            News::Changed { steps } => {
+                let _ = self.wake.send(());
+                self.update_tray(false);
+                let event = arrival::event(&lock(&self.store), &steps);
+                let _ = self.app.emit("changed", event);
+            }
+        }
+    }
+}
+
+/// Adds the code for the phone's camera, as the path of a drawing.
+fn with_picture(mut state: Value) -> Value {
+    let Some(uri) = state["invite"]["uri"].as_str() else { return state };
+    let Ok(code) = qrcodegen::QrCode::encode_text(uri, qrcodegen::QrCodeEcc::Medium) else { return state };
+    let mut path = String::new();
+    for y in 0..code.size() {
+        for x in (0..code.size()).filter(|x| code.get_module(*x, y)) {
+            path += &format!("M{x} {y}h1v1h-1z");
+        }
+    }
+    state["invite"]["picture"] = json!({ "size": code.size(), "path": path });
+    state
 }

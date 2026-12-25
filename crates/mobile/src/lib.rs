@@ -8,21 +8,54 @@ use caliper_protocol::product::DATABASE;
 use caliper_protocol::{Actor, ApiError};
 use caliper_shell::notes::{request, Request};
 use caliper_shell::words::word;
-use caliper_shell::files;
-use jni::objects::{JClass, JObject, JString};
+use caliper_shell::{arrival, files};
+use caliper_sync::{Host, Link, News, Options};
+use jni::objects::{GlobalRef, JClass, JObject, JString, JValue};
 use jni::sys::{jboolean, jobjectArray, jstring};
-use jni::JNIEnv;
+use jni::{JNIEnv, JavaVM};
 use serde_json::{json, Value};
+use std::net::Ipv4Addr;
 use std::path::Path;
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 
 static STORE: Mutex<Option<Store>> = Mutex::new(None);
+/// The computer that has the same data.
+static LINK: OnceLock<Arc<Link>> = OnceLock::new();
+/// Hears what happens without having been asked for: an event and its JSON.
+pub static EAR: OnceLock<Ear> = OnceLock::new();
+type Ear = Box<dyn Fn(&str, &str) + Send + Sync>;
 
 fn store() -> MutexGuard<'static, Option<Store>> {
     STORE.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-pub fn open(dir: &str, persian: bool) -> Result<(), ApiError> {
+struct Phone;
+
+impl Host for Phone {
+    fn with(&self, f: &mut dyn FnMut(&mut Store)) {
+        if let Some(store) = store().as_mut() {
+            f(store);
+        }
+    }
+
+    /// Nobody calls a phone.
+    fn addresses(&self) -> Vec<Ipv4Addr> {
+        vec![]
+    }
+
+    fn heard(&self, news: News) {
+        let (event, value) = match news {
+            News::Link => ("link", LINK.get().map(|link| link.state())),
+            News::Changed { steps } => ("changed", store().as_ref().map(|store| arrival::event(store, &steps))),
+        };
+        if let (Some(ear), Some(value)) = (EAR.get(), value) {
+            ear(event, &value.to_string());
+        }
+    }
+}
+
+/// `name`: what the phone is called, for the computer to show.
+pub fn open(dir: &str, persian: bool, name: &str) -> Result<(), ApiError> {
     let mut place = store();
     if place.is_some() {
         return Ok(());
@@ -33,17 +66,42 @@ pub fn open(dir: &str, persian: bool) -> Result<(), ApiError> {
         new.call("set_settings", settings, &Actor::system(), None)?;
     }
     *place = Some(new);
+    drop(place);
+    // On a computer it is a test, see examples/desk.rs.
+    let options = Options { name: name.into(), phone: true, local: cfg!(not(target_os = "android")) };
+    if let Ok(link) = Link::new(Path::new(dir), Arc::new(Phone), options) {
+        let _ = LINK.set(link);
+    }
     Ok(())
+}
+
+/// What is about the computer, and must not hold the store while it waits.
+fn call_link(link: &Arc<Link>, method: &str, params: &str) -> Option<Result<Value, ApiError>> {
+    match method {
+        "link_open" => link.open(),
+        "link_close" => link.close(),
+        // Takes as long as the computer does.
+        "link_once" => return Some(Ok(json!(link.once()))),
+        _ => return link.handle(method, &serde_json::from_str(params).unwrap_or_default()),
+    }
+    Some(Ok(Value::Null))
 }
 
 /// The answer and, if something has changed, what to tell the screens.
 pub fn call(method: &str, params: &str) -> Result<(Value, Option<Value>), ApiError> {
+    if let Some(answer) = LINK.get().and_then(|link| call_link(link, method, params)) {
+        return answer.map(|value| (value, None));
+    }
     let mut place = store();
     let store = place.as_mut().ok_or_else(|| ApiError::new("closed", "The database is not open."))?;
     let params: Value = serde_json::from_str(params).map_err(|e| ApiError::new("invalid", e.to_string()))?;
     let (method, params) = match method {
         "take_recovered" => return Ok((json!(store.take_recovered()), None)),
-        "look" => return look::look(store, params).map(|seen| (seen, None)),
+        "look" => {
+            let mut seen = look::look(store, params)?;
+            seen["away"] = json!(LINK.get().is_some_and(|link| link.wants_away()));
+            return Ok((seen, None));
+        }
         "back_up_daily" => return Ok((json!(store.back_up_daily().map_err(ApiError::from)?), None)),
         "worklog_csv" => {
             let name = files::worklog_name(&params);
@@ -65,6 +123,9 @@ pub fn call(method: &str, params: &str) -> Result<(Value, Option<Value>), ApiErr
     };
     let actor = Actor::user();
     let reply = store.call(method, params, &actor, None)?;
+    if let Some(link) = LINK.get().filter(|_| reply.change.is_some()) {
+        link.changed();
+    }
     let event = reply.change.map(|change| {
         json!({
             "by": actor.name, "by_kind": actor.kind, "action": method,
@@ -78,16 +139,31 @@ fn text(env: &mut JNIEnv, s: &JString) -> String {
     env.get_string(s).map(Into::into).unwrap_or_default()
 }
 
+/// Calls `Core.heard` from a thread that Java does not know.
+fn tell(vm: &JavaVM, class: &GlobalRef, event: &str, value: &str) {
+    let Ok(mut env) = vm.attach_current_thread() else { return };
+    let (Ok(event), Ok(value)) = (env.new_string(event), env.new_string(value)) else { return };
+    let class = JClass::from(unsafe { JObject::from_raw(class.as_raw()) });
+    let args = [JValue::Object(&event), JValue::Object(&value)];
+    if env.call_static_method(class, "heard", "(Ljava/lang/String;Ljava/lang/String;)V", &args).is_err() {
+        let _ = env.exception_clear();
+    }
+}
+
 /// Returns what went wrong as JSON, or null.
 #[no_mangle]
 pub extern "system" fn Java_app_caliper_Core_open(
     mut env: JNIEnv,
-    _: JClass,
+    class: JClass,
     dir: JString,
     persian: jboolean,
+    name: JString,
 ) -> jstring {
-    let dir = text(&mut env, &dir);
-    match open(&dir, persian != 0) {
+    let (dir, name) = (text(&mut env, &dir), text(&mut env, &name));
+    if let (Ok(vm), Ok(class)) = (env.get_java_vm(), env.new_global_ref(&class)) {
+        let _ = EAR.set(Box::new(move |event, value| tell(&vm, &class, event, value)));
+    }
+    match open(&dir, persian != 0, &name) {
         Ok(()) => std::ptr::null_mut(),
         Err(e) => env.new_string(json!(e).to_string()).map_or(std::ptr::null_mut(), |s| s.into_raw()),
     }

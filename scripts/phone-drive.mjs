@@ -55,7 +55,9 @@ export async function open({ name = 'phone', port = 9460, width = 384, height = 
 
   const core = spawn(join(root, 'target/debug/examples/desk.exe'), [data], { stdio: ['pipe', 'pipe', 'inherit'] });
   const waiting = [];
-  createInterface({ input: core.stdout }).on('line', (line) => waiting.shift()(line));
+  // A line that begins with "!" is news: an event and its JSON.
+  let news = () => {};
+  createInterface({ input: core.stdout }).on('line', (line) => (line[0] === '!' ? news(...line.slice(1).split('\t', 2)) : waiting.shift()(line)));
   const ask = (method, params) => new Promise((ok) => (waiting.push(ok), core.stdin.write(`${method} ${params}\n`)));
 
   const server = createServer(async (q, a) => {
@@ -112,6 +114,7 @@ export async function open({ name = 'phone', port = 9460, width = 384, height = 
   };
   const lift = async (wait = 450) => (await finger('touchEnd'), await sleep(wait));
   const says = (event, value) => js(`hostSays(${JSON.stringify(event)}, ${JSON.stringify(value)})`);
+  news = (event, value) => js(`hostSays(${JSON.stringify(event)}, ${value})`).catch(() => {});
   /** All the way back, as a finger from the edge or a button does it. */
   const back = async (wait = 420) => (await says('back', { step: 'done', part: 0 }), await sleep(wait));
   const keyboard = async (high) => (await says('keyboard', high), await sleep(350));

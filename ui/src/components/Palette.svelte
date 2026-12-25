@@ -57,7 +57,7 @@
       ...(['planner', 'calendar', 'boards', 'habits', 'notes', 'stats', 'endday'] as const).map((view): Entry => ({ id: view, label: t(view), icon: view, run: () => app.go({ view }) })),
       { id: 'focus', label: t('focus'), icon: 'focus', run: () => app.go({ view: 'focus' }) },
       { id: 'settings', label: t('settings'), icon: 'settings', run: () => app.go({ view: 'settings' }) },
-      ...(onPhone ? [] : [{ id: 'connect', label: t('connect'), icon: 'connect', run: () => app.go({ view: 'connect' }) } as Entry]),
+      { id: 'connect', label: t(onPhone ? 'connect.computer' : 'connect'), icon: onPhone ? 'computer' : 'connect', run: () => app.go({ view: 'connect' }) },
     ];
     if (app.timer.running) all.splice(1, 0, { id: 'stop', label: t('task.stop'), icon: 'pause', run: () => app.toggleTimer(app.timer.task_id!) });
     const q = text.trim().toLowerCase();

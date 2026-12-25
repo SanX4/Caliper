@@ -215,13 +215,16 @@ export interface Settings {
 export interface Backup {
   name: string;
   at: string;
-  kind: 'daily' | 'manual' | 'restore' | 'import' | 'update';
+  kind: 'daily' | 'manual' | 'restore' | 'import' | 'update' | 'connect';
   size: number;
 }
 
 export interface Change {
   by?: string;
-  by_kind: 'user' | 'ai' | 'cli' | 'system';
+  by_kind: 'user' | 'ai' | 'cli' | 'system' | 'device';
+  /** From another device: what AIs did there. `count` is that of them all. */
+  steps?: Change[];
+  count?: number;
   action?: string;
   change_id?: number | null;
   changes?: { count: number; items: { type: string; id: string; action: string; title: string }[] } | null;

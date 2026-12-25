@@ -280,7 +280,7 @@ pub fn status(cx: &Cx) -> Result<Value> {
     };
     let open = cx.now.ms - run.booked_to;
     let open = if run.owner.is_some() || (0..=SLEPT_MS).contains(&open) { open.max(0) } else { 0 };
-    Ok(json!({
+    let mut out = json!({
         "running": true,
         "task_id": run.task_id,
         "title": title,
@@ -292,7 +292,11 @@ pub fn status(cx: &Cx) -> Result<Value> {
         // For a display that counts on without asking again.
         "at_ms": cx.now.ms,
         "spent_ms": total + open,
-    }))
+    });
+    if run.owner.is_some() {
+        out["elsewhere"] = json!(true);
+    }
+    Ok(out)
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Deserialize)]

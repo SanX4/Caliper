@@ -120,6 +120,10 @@ fn timer_note(language: Language, timer: &Value, focus: &Value) -> Value {
             "go": { "view": "focus" },
         });
     }
+    // Of one that runs on the computer nobody would tell when it has stopped.
+    if timer["elsewhere"] == true {
+        return Value::Null;
+    }
     let (Some(title), Some(id)) = (title, timer["task_id"].as_str()) else { return Value::Null };
     let text = timer["estimate_min"].as_f64().map(|all| format!("{}: {}", say("task.estimate"), length(language, all)));
     json!({

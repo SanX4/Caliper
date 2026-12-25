@@ -460,6 +460,32 @@ fn a_damaged_copy_is_filled_up_again() {
     assert_eq!(phone.titles(), ["One", "Three", "Two and a half"]);
 }
 
+/// Only the part that had become a task of its own is here, as after a link that
+/// broke off. Then this device makes the copy of that day itself.
+#[test]
+fn a_day_can_come_again_for_half_a_copy() {
+    let (mut pc, phone, dir) = pair("half");
+    pc.user("add_tasks", json!({ "tasks": [{ "text": "Water @every day", "subtasks": [{ "title": "Ferns" }] }] }));
+    let [ferns, water] = ["Ferns", "Water"].map(|t| pc.texts(&format!("SELECT id FROM task WHERE title = '{t}'"))[0].clone());
+    // Those of the second day are made by the app.
+    drop(pc);
+    let now = phone.now.clone();
+    now.fetch_add(86_400_000, Ordering::SeqCst);
+    let mut pc = Device::new(&now, &dir, "pc", false, 0);
+    pc.store.new_day().unwrap();
+    let new = |d: &Device, t: &str, old: &str| d.texts(&format!("SELECT id FROM task WHERE title = '{t}' AND id != '{old}'"))[0].clone();
+    let (ferns, water) = (new(&pc, "Ferns", &ferns), new(&pc, "Water", &water));
+    pc.set(&ferns, json!({ "parent": null }));
+    pc.user("delete_tasks", json!({ "ids": [water] }));
+    pc.user("empty_trash", json!({}));
+    pc.store.db.execute("UPDATE repeat_cfg SET last_created_day = '2026-03-04', skipped = '[]'", []).unwrap();
+    drop(pc);
+    let mut pc = Device::new(&now, &dir, "pc", false, 0);
+    pc.store.new_day().unwrap();
+    assert_eq!(pc.texts(&format!("SELECT id FROM task WHERE id = '{water}'")), [water.clone()]);
+    assert_eq!(pc.user("get_task", json!({ "id": ferns }))["parent_id"], Value::Null);
+}
+
 /// Numbers that look random and are the same each time.
 struct Dice(u64);
 

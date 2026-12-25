@@ -15,7 +15,7 @@
     wide = false,
     danger = false,
     save = t('save'),
-  }: { title: string; children: Snippet; onsave: () => void; onclose: () => void; ready?: boolean; wide?: boolean; /** What it does is for good. */ danger?: boolean; save?: string } = $props();
+  }: { title: string; children: Snippet; /** Without one there is nothing to answer, only to close. */ onsave?: () => void; onclose: () => void; ready?: boolean; wide?: boolean; /** What it does is for good. */ danger?: boolean; save?: string } = $props();
 
   let box: HTMLDialogElement;
   onMount(() => {
@@ -33,14 +33,14 @@
   <form
     onsubmit={(e) => {
       e.preventDefault();
-      if (ready) onsave();
+      if (ready) onsave?.();
     }}
   >
     <h2>{title}</h2>
     <div class="content">{@render children()}</div>
     <div class="buttons">
       <button type="button" class="button" onclick={() => box.close()}>{t('cancel')}</button>
-      <button type="submit" class={['button', 'primary', { danger }]} disabled={!ready}>{save}</button>
+      {#if onsave}<button type="submit" class={['button', 'primary', { danger }]} disabled={!ready}>{save}</button>{/if}
     </div>
   </form>
 </dialog>

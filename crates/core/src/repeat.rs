@@ -523,13 +523,14 @@ fn spawn(cx: &Cx, c: &Config, day: NaiveDate) -> Result<()> {
     }
     for (i, tag) in t.tags.iter().enumerate() {
         cx.run(
-            "INSERT INTO task_tag SELECT ?1, id, ?3 FROM tag WHERE id = ?2 AND deleted_at IS NULL",
+            "INSERT OR IGNORE INTO task_tag SELECT ?1, id, ?3 FROM tag WHERE id = ?2 AND deleted_at IS NULL",
             &[&id, tag, &(i as i64)],
         )?;
     }
+    // One may have outlived the copy it was made for, as a task of its own.
     for (i, (title, estimate)) in t.subtasks.iter().enumerate() {
         cx.run(
-            "INSERT INTO task(id, parent_id, project_id, title, estimate_ms, pos, created_at, updated_at)
+            "INSERT OR IGNORE INTO task(id, parent_id, project_id, title, estimate_ms, pos, created_at, updated_at)
              SELECT ?1, id, project_id, ?3, ?4, ?5, ?6, ?6 FROM task WHERE id = ?2",
             &[&id_of(&c.id, day, Some(i)), &id, title, estimate, &(pos + 1.0 + i as f64), &cx.now.ms],
         )?;

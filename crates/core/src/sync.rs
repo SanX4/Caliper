@@ -8,7 +8,7 @@
 //!
 //! None of this is written down before the first device is connected.
 
-use crate::cx::{Cx, Error, Result};
+use crate::cx::{Cx, Result};
 use crate::db::{columns, normalize, SYNCED};
 use crate::history::{self, object, Row};
 use crate::settings::SHARED;
@@ -113,6 +113,15 @@ pub struct Batch {
 impl Batch {
     pub fn is_empty(&self) -> bool {
         self.rows.is_empty() && self.sets.is_empty()
+    }
+
+    pub fn upto(&self) -> i64 {
+        self.upto
+    }
+
+    /// Differs when the timer or the focus session does.
+    pub fn running(&self) -> Vec<i64> {
+        self.registers.values().map(|r| r.stamp).collect()
     }
 }
 
@@ -507,15 +516,16 @@ pub fn apply(cx: &Cx, from: &Hello, batch: &Batch) -> Result<Applied> {
     let mut out = Applied::default();
     db.execute_batch("CREATE TEMP TABLE IF NOT EXISTS sync_news(tbl TEXT, id TEXT, is_new INTEGER, PRIMARY KEY(tbl, id)) WITHOUT ROWID")?;
     for sent in &batch.rows {
-        if !SYNCED.contains(&sent.t.as_str()) {
-            return Err(Error::Api(ApiError::new("invalid", format!("Unknown table '{}'.", sent.t))));
-        }
+        check(db, &sent.t, &sent.k)?;
         let most = sent.s.iter().filter(|(k, _)| !k.ends_with('=')).map(|(_, s)| *s).max().unwrap_or(0);
         state.clock = state.clock.max(most).max(sent.g);
         out.changed |= take(db, &mut state, peer, sent)?;
         out.repeats |= sent.t == "repeat_cfg";
     }
     for set in &batch.sets {
+        for (table, key, _, _) in &set.rows {
+            check(db, table, key)?;
+        }
         state.clock = state.clock.max(set.stamp);
         if let Some(id) = take_set(db, &mut state, peer, set)? {
             out.sets.push(id);
@@ -557,6 +567,21 @@ pub fn apply(cx: &Cx, from: &Hello, batch: &Batch) -> Result<Applied> {
     have.seq = batch.upto;
     cx.set_runtime(&cursor(peer), Some(&have))?;
     Ok(out)
+}
+
+/// The names in what another device sent become part of statements.
+fn check(db: &Connection, table: &str, key: &str) -> Result<()> {
+    let key = object(key);
+    let known = SYNCED.contains(&table) && {
+        let cols = columns(db, table)?;
+        let of: Vec<&str> = cols.iter().filter(|(_, key)| *key).map(|(c, _)| c.as_str()).collect();
+        key.len() == of.len() && of.iter().all(|c| key.contains_key(*c))
+    };
+    let own = table == "setting" && !key.get("key").and_then(Value::as_str).is_some_and(|k| SHARED.contains(&k));
+    if !known || own {
+        return Err(ApiError::new("invalid", format!("'{table}' cannot be taken from another device.")).into());
+    }
+    Ok(())
 }
 
 /// Whether this copy has changed by it.

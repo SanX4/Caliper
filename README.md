@@ -222,8 +222,8 @@ the old one: it closes Caliper by itself, and connected AI apps carry on.
 
 ### Known gaps
 
-- Windows only, and no code signing.
-- No sync between computers, and no phone app.
+- Windows and Android only, and no code signing for Windows.
+- A computer can have the same tasks as a phone, but not as another computer.
 - No connections to GitHub, Jira or calendars, and no plugins.
 - Only AI apps that run on your computer can connect, not the web versions of ChatGPT or Claude.
 
@@ -233,7 +233,8 @@ The [full list](docs/LIMITATIONS.md) says exactly where the edges are.
 
 - **One small process:** everything runs in Rust. Closing the window ends its web view after a minute, and what stays is a single process with about 6 MB of memory.
 - **One way in:** the window, the command line and AI apps send the same commands to the same core, so they all get the same checks, the same undo and the same history.
-- **No ports:** AI apps start `caliper-cli.exe`, which reaches the app through a named pipe that only your Windows user can open.
+- **No server:** a phone gets its tasks straight from the computer, encrypted. The computer opens a port only once you connect a phone.
+- **A pipe for AI:** AI apps start `caliper-cli.exe`, which reaches the app through a named pipe that only your Windows user can open.
 - **Quiet at rest:** no ticking timers and no endless animations. Reminders sleep until the next one is due.
 - **Tested as it is used:** quick add and repeats are compared with Super Productivity's own code on thousands of inputs, and scripts drive the real window, a real MCP session and the real setup program.
 
@@ -276,7 +277,7 @@ Its features, colours and many of its rules follow
 [Super Productivity](https://github.com/super-productivity/super-productivity) by Johannes Millan and
 its contributors, which is MIT-licensed. Caliper is a new program in Rust and Svelte: parts of its
 logic, such as reading typed tasks and repeats, were rewritten from the original's source. If you need
-sync, a phone app or connections to other services, use the original: it has them.
+an iPhone app, sync between computers or connections to other services, use the original: it has them.
 
 It stands on [Tauri](https://github.com/tauri-apps/tauri), [Svelte](https://github.com/sveltejs/svelte),
 [SQLite](https://sqlite.org), [Vazirmatn](https://github.com/rastikerdar/vazirmatn) and
