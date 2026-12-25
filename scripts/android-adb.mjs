@@ -11,7 +11,9 @@ const adbPath = join(root, '.cache/android/sdk/platform-tools', `adb${exe}`);
 export const TRIAL = 'app.caliper.android.trial';
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-export const adb = (...args) => execFileSync(adbPath, args, { encoding: 'utf8', maxBuffer: 1 << 26 });
+// As in android-env.ps1: no other program is taken for an emulator.
+const env = { ...process.env, ADB_LOCAL_TRANSPORT_MAX_PORT: '5553' };
+export const adb = (...args) => execFileSync(adbPath, args, { env, encoding: 'utf8', maxBuffer: 1 << 26 });
 export const sh = (command) => adb('shell', command).replaceAll('\r', '');
 
 /** The phone, or a message that says what is missing. */
