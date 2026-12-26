@@ -154,13 +154,15 @@ fn tell(vm: &JavaVM, class: &GlobalRef, event: &str, value: &str) {
 #[no_mangle]
 pub extern "system" fn Java_app_caliper_Core_open(
     mut env: JNIEnv,
-    class: JClass,
+    core: JObject,
     dir: JString,
     persian: jboolean,
     name: JString,
 ) -> jstring {
     let (dir, name) = (text(&mut env, &dir), text(&mut env, &name));
-    if let (Ok(vm), Ok(class)) = (env.get_java_vm(), env.new_global_ref(&class)) {
+    // `Core` is an object of Kotlin, so this is that object and not its class.
+    let class = env.get_object_class(&core).and_then(|class| env.new_global_ref(class));
+    if let (Ok(vm), Ok(class)) = (env.get_java_vm(), class) {
         let _ = EAR.set(Box::new(move |event, value| tell(&vm, &class, event, value)));
     }
     match open(&dir, persian != 0, &name) {
@@ -174,7 +176,7 @@ pub extern "system" fn Java_app_caliper_Core_open(
 #[no_mangle]
 pub extern "system" fn Java_app_caliper_Core_call(
     mut env: JNIEnv,
-    _: JClass,
+    _: JObject,
     method: JString,
     params: JString,
 ) -> jobjectArray {

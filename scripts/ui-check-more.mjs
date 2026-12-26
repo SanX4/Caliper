@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { launch, root, sleep } from './ui-drive.mjs';
 
-const app = await launch({ name: 'ui-check-more', port: 9353, profile: process.argv[2] ?? 'release' });
+const app = await launch({ name: 'ui-check-more', profile: process.argv[2] ?? 'release' });
 const failed = [];
 const check = (name, ok, more = '') => {
   console.log(ok ? '  ok ' : 'FAIL ', name, ok ? '' : more);
@@ -58,6 +58,8 @@ try {
   await app.click('.details .repeat');
   await choose('None');
   await until('and taken off', async () => !(await task(read)).repeat);
+  // At the weekend it has gone to Monday.
+  await app.rpc('update_tasks', { tasks: [{ id: read, due: 'today' }] });
   await app.click('.details .repeat');
   await choose('More options');
   await app.wait(`document.querySelector('dialog[open] .tabs')`);

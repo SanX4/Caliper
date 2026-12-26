@@ -20,7 +20,7 @@ for (const f of json) writeFileSync(join(home, f), JSON.stringify(settings({ a: 
 const toml = (command) => `model = "x"\n\n[mcp_servers.${id}]\ncommand = '${command}'\nargs = ["mcp"]\n\n[mcp_servers.z]\ncommand = 'other.exe'\n`;
 writeFileSync(join(home, '.codex/config.toml'), toml('old.exe'));
 
-let app = await launch({ name: 'ui-check-data', port: 9355, profile, more });
+let app = await launch({ name: 'ui-check-data', profile, more });
 const failed = [];
 const check = (name, ok, more = '') => {
   console.log(ok ? '  ok ' : 'FAIL ', name, ok ? '' : more);
@@ -132,7 +132,7 @@ try {
   // The window
   const again = async () => {
     await app.close();
-    app = await launch({ name: 'ui-check-data', port: 9355, profile, more, keep: true });
+    app = await launch({ name: 'ui-check-data', profile, more, keep: true });
   };
   const size = () => app.js(`Math.round(innerWidth * devicePixelRatio) + ' ' + Math.round(innerHeight * devicePixelRatio)`);
   await again();

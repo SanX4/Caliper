@@ -22,7 +22,7 @@ for (const d of ['.claude', '.cursor', '.codex', 'AppData/Roaming/Claude', 'AppD
 for (const f of ['.claude.json', '.cursor/mcp.json']) writeFileSync(join(home, f), '{}');
 const more = { USERPROFILE: home, APPDATA: join(home, 'AppData/Roaming'), LOCALAPPDATA: join(home, 'AppData/Local') };
 
-const app = await launch({ name: `docs-${what}`, port: { en: 9361, fa: 9362, film: 9363 }[what], profile, more });
+const app = await launch({ name: `docs-${what}`, profile, more });
 const day = (n) => { const d = new Date(Date.now() + n * 864e5); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
 const open = async (view) => { await app.js(`document.querySelectorAll('nav .lists .link')[${view}].click()`); await sleep(800); };
 // What an AI app sends, through the program that it starts.

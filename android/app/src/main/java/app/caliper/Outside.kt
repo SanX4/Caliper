@@ -8,6 +8,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ShortcutInfo
 import android.content.pm.ShortcutManager
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Build
@@ -98,11 +100,29 @@ object Outside {
         shortcuts.dynamicShortcuts = all.mapIndexed { i, (id, icon, target) ->
             ShortcutInfo.Builder(context, id)
                 .setShortLabel(words.getString(id))
-                .setIcon(Icon.createWithResource(context, icon).setTint(context.getColor(R.color.brand)))
+                .setIcon(picture(context, icon))
                 .setIntent(go(context, target))
                 .setRank(i)
                 .build()
         }
+    }
+
+    /** In our colour on white. It has to be a picture: Android takes no icon here
+        that is coloured with a tint. */
+    private fun picture(context: Context, icon: Int): Icon {
+        val dp = context.resources.displayMetrics.density
+        // Android cuts its own shape out of this; the middle 66 are always seen.
+        val all = (108 * dp).toInt()
+        val edge = (32 * dp).toInt()
+        val bitmap = Bitmap.createBitmap(all, all, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        canvas.drawColor(context.getColor(R.color.ground_light))
+        context.getDrawable(icon)!!.mutate().run {
+            setTint(context.getColor(R.color.brand_light))
+            setBounds(edge, edge, all - edge, all - edge)
+            draw(canvas)
+        }
+        return Icon.createWithAdaptiveBitmap(bitmap)
     }
 
     /** Opens the app at a place, given as the UI's own route. */

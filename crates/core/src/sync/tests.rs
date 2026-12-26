@@ -482,7 +482,7 @@ fn a_day_can_come_again_for_half_a_copy() {
     drop(pc);
     let mut pc = Device::new(&now, &dir, "pc", false, 0);
     pc.store.new_day().unwrap();
-    assert_eq!(pc.texts(&format!("SELECT id FROM task WHERE id = '{water}'")), [water.clone()]);
+    assert_eq!(pc.texts(&format!("SELECT id FROM task WHERE id = '{water}'")), [water.as_str()]);
     assert_eq!(pc.user("get_task", json!({ "id": ferns }))["parent_id"], Value::Null);
 }
 

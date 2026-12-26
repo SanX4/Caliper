@@ -12,7 +12,7 @@ if (!part) {
   const one = (n) => new Promise((ok) => spawn(process.execPath, [import.meta.filename, `--part=${n}`], { stdio: 'inherit' }).on('exit', ok));
   process.exit((await Promise.all([1, 2, 3].map(one))).some(Boolean) ? 1 : 0);
 }
-const app = await open({ name: `screens${part}`, port: 9470 + 2 * part });
+const app = await open({ name: `screens${part}` });
 const { js, tap, drag, back, rpc } = app;
 let good = 0;
 let bad = 0;
@@ -157,9 +157,11 @@ try {
     const [some] = await today();
     await rpc('timer', { action: 'log', task: some.id, minutes: 50, day });
     await go('History');
-    await tap('.columns .slot:nth-child(5)');
+    // The week begins on Monday here.
+    const column = `.columns .slot:nth-child(${new Date(`${day}T12:00`).getDay() || 7})`;
+    await tap(column);
     await is('a touch on a column says its number and stays', `document.querySelector('.tip')?.textContent.includes('50m') && !!document.querySelector('.tiles')`);
-    await tap('.columns .slot:nth-child(5)', 700);
+    await tap(column, 700);
     await is('the next one opens the worklog', `document.querySelectorAll('.day .entry').length === 1`);
     await js(`(() => { const f = document.querySelector('.day .entry .field'); f.focus(); f.select(); })()`);
     await app.type('1h 20m');

@@ -29,5 +29,7 @@ pub const DATABASE: &str = concat!(id!(), ".db");
 pub const DATA_DIR_ENV: &str = concat!(env_prefix!(), "_DATA_DIR");
 /// For the test scripts: opens the window out of the way.
 pub const TEST_WINDOW_ENV: &str = concat!(env_prefix!(), "_TEST_WINDOW");
+/// With that one: a real phone may connect all the same.
+pub const TEST_NETWORK_ENV: &str = concat!(env_prefix!(), "_TEST_NETWORK");
 /// For the test scripts: seconds a closed window stays ready.
 pub const WARM_SECS_ENV: &str = concat!(env_prefix!(), "_WARM_SECS");

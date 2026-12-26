@@ -8,7 +8,7 @@ use crate::{clients, setup, tray, window};
 use caliper_core::settings::{Language, Theme};
 use caliper_core::store::{system_clock, Store};
 use caliper_core::{Tick, CHECKPOINT_MS};
-use caliper_protocol::product::DATABASE;
+use caliper_protocol::product::{DATABASE, TEST_NETWORK_ENV};
 use caliper_protocol::{Actor, ActorKind, ApiError};
 use caliper_shell::notes::Away;
 use caliper_shell::words::word;
@@ -88,7 +88,8 @@ impl Service {
         service.set_shortcuts();
         let name = std::env::var("COMPUTERNAME").unwrap_or_else(|_| "Windows".into());
         // Listening for others makes the firewall ask whoever is at the keyboard.
-        let options = Options { name, phone: false, local: window::testing() };
+        let local = window::testing() && std::env::var_os(TEST_NETWORK_ENV).is_none();
+        let options = Options { name, phone: false, local };
         match Link::new(data_dir, service.clone(), options) {
             Ok(link) => drop(service.link.set(link)),
             Err(e) => eprintln!("no phone can connect: {}", e.message),

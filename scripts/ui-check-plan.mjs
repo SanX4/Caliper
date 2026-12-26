@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { launch, root, sleep } from './ui-drive.mjs';
 
-const app = await launch({ name: 'ui-check-plan', port: 9354, profile: process.argv[2] ?? 'release' });
+const app = await launch({ name: 'ui-check-plan', profile: process.argv[2] ?? 'release' });
 const failed = [];
 const check = (name, ok, more = '') => {
   console.log(ok ? '  ok ' : 'FAIL ', name, ok ? '' : more);

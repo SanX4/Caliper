@@ -6,6 +6,8 @@ import android.app.job.JobScheduler
 import android.app.job.JobService
 import android.content.ComponentName
 import android.content.Context
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import kotlin.concurrent.thread
 
 /** Meets the computer for a moment while the app is closed: once an hour, and
@@ -33,8 +35,11 @@ class Sync : JobService() {
         private const val SOON = 2
         private const val HOUR = 3_600_000L
 
+        /** Any network, also one without the internet: the computer is in it. */
+        private val network = NetworkRequest.Builder().removeCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN).build()
+
         private fun of(context: Context, id: Int) =
-            JobInfo.Builder(id, ComponentName(context, Sync::class.java)).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+            JobInfo.Builder(id, ComponentName(context, Sync::class.java)).setRequiredNetwork(network)
 
         /** [on]: there is a computer, and the user wants it. */
         fun plan(context: Context, on: Boolean) {

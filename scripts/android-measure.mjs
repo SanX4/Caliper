@@ -11,7 +11,8 @@ const middle = (list) => list.toSorted((a, b) => a - b)[Math.floor(list.length /
 const out = {};
 console.log(phone(), app);
 if (!sh('dumpsys power | grep mWakefulness=').includes('Awake') || sh('dumpsys window | grep isKeyguardShowing=').includes('=true')) throw new Error('Turn the screen on and unlock the phone.');
-const [width, height] = sh('wm size').match(/(\d+)x(\d+)\s*$/).slice(1).map(Number);
+// As it is held now, not as it was built.
+const [width, height] = sh('dumpsys window displays | grep -m1 cur=').match(/cur=(\d+)x(\d+)/).slice(1).map(Number);
 
 /** The app's own processes and the web view's, which Android runs for it.
     Other apps have such processes too; whose they are is in their user: u0a39i364

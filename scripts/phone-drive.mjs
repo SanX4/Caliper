@@ -6,7 +6,7 @@ import { createServer } from 'node:http';
 import { mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import { createInterface } from 'node:readline';
-import { attach, root, sleep } from './ui-drive.mjs';
+import { attach, freePort, root, sleep } from './ui-drive.mjs';
 
 // Not Edge: even as a guest it signs in by itself with the account of Windows,
 // and brings along everything that is synced there.
@@ -48,7 +48,7 @@ const HOST = `(() => {
   addEventListener('DOMContentLoaded', () => setTimeout(() => { hostSays('insets', { top: 34, right: 0, bottom: 15, left: 0 }); hostSays('keyboard', 0); }));
 })()`;
 
-export async function open({ name = 'phone', port = 9460, width = 384, height = 832, keep = false } = {}) {
+export async function open({ name = 'phone', width = 384, height = 832, keep = false } = {}) {
   const data = join(root, '.cache/phone/data', name);
   if (!keep) rmSync(data, { recursive: true, force: true });
   mkdirSync(join(data, 'browser'), { recursive: true });
@@ -83,6 +83,7 @@ export async function open({ name = 'phone', port = 9460, width = 384, height = 
     return value;
   };
 
+  const port = await freePort();
   const browser = spawn(CHROME, ['--headless=new', '--disable-sync', `--remote-debugging-port=${port}`, `--user-data-dir=${join(data, 'browser')}`, `--window-size=${width},${height}`, '--no-first-run', '--disable-extensions', '--force-prefers-color-scheme=light', url], { stdio: 'ignore' });
   const driven = await attach(port).catch((e) => (browser.kill(), core.kill(), server.close(), Promise.reject(e)));
   const { send, js, box } = driven;

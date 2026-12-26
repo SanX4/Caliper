@@ -4,7 +4,7 @@ import { adb, phone, sh, sleep, TRIAL } from './android-adb.mjs';
 import { attach } from './ui-drive.mjs';
 
 /** With `fresh`, the test build forgets its data first. */
-export async function open({ port = 9444, fresh = false } = {}) {
+export async function open({ fresh = false } = {}) {
   const device = phone();
   sh(`am force-stop ${TRIAL}`);
   if (fresh) sh(`pm clear ${TRIAL}`);
@@ -16,7 +16,8 @@ export async function open({ port = 9444, fresh = false } = {}) {
     else await sleep(100);
   }
   if (!pid) throw new Error('the web view did not open');
-  adb('forward', `tcp:${port}`, `localabstract:webview_devtools_remote_${pid}`);
+  // Windows keeps some ports to itself, so adb picks one.
+  const port = Number(adb('forward', 'tcp:0', `localabstract:webview_devtools_remote_${pid}`));
   const driven = await attach(port);
   // The page's own talk with the app goes on; these answers are taken out of it.
   await driven.js(`(() => {

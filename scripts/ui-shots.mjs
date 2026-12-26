@@ -10,7 +10,7 @@ const out = resolve(process.argv[3] ?? join(root, '.cache/shots'));
 mkdirSync(out, { recursive: true });
 const samples = JSON.parse(readFileSync(join(root, 'scripts/ui-samples.json'), 'utf8'))[lang];
 
-const app = await launch({ name: `shots-${lang}`, port: lang === 'en' ? 9341 : 9342, profile: process.argv[4] ?? 'release' });
+const app = await launch({ name: `shots-${lang}`, profile: process.argv[4] ?? 'release' });
 try {
   const window = (name) =>
     console.log(name, execFileSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', join(root, 'scripts/capture-window.ps1'),

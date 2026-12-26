@@ -4,7 +4,7 @@
 import { launch, sleep } from './ui-drive.mjs';
 
 const count = Number(process.argv[2] ?? 500);
-const app = await launch({ name: 'ui-motion', port: 9371, profile: process.argv[3] ?? 'release' });
+const app = await launch({ name: 'ui-motion', profile: process.argv[3] ?? 'release' });
 let failed = 0;
 const check = (name, ok, more = '') => {
   if (!ok) failed++;

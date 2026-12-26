@@ -3,7 +3,7 @@
 import { join } from 'node:path';
 import { launch, root, sleep } from './ui-drive.mjs';
 
-const app = await launch({ name: 'ui-check', port: 9351, profile: process.argv[2] ?? 'release' });
+const app = await launch({ name: 'ui-check', profile: process.argv[2] ?? 'release' });
 const failed = [];
 const check = (name, ok, more = '') => {
   console.log(ok ? '  ok ' : 'FAIL ', name, ok ? '' : more);

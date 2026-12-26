@@ -3,7 +3,7 @@
 import { launch, sleep } from './ui-drive.mjs';
 
 const count = Number(process.argv[2] ?? 500);
-const app = await launch({ name: 'ui-speed', port: 9361, profile: process.argv[3] ?? 'release' });
+const app = await launch({ name: 'ui-speed', profile: process.argv[3] ?? 'release' });
 try {
   await app.rpc('set_settings', { language: 'en', theme: 'light' });
   for (let i = 0; i < count; i += 100) {

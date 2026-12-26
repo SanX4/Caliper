@@ -25,7 +25,7 @@ const until = async (what, seen, wanted = (x) => x === true, times = 60) => {
   check(what, false, last);
 };
 
-const [pc, phone] = await Promise.all([launch({ name: 'link-pc', port: 9490 }), open({ name: 'link', port: 9492 })]);
+const [pc, phone] = await Promise.all([launch({ name: 'link-pc' }), open({ name: 'link' })]);
 const shot = (app, name) => app.shot(join(root, `.cache/shots/link-${name}.png`));
 // Names stand between marks that keep their direction.
 const says = (app, text) => () => app.js(`document.body.innerText.replace(/[\\u2066-\\u2069]/g, '').includes(${JSON.stringify(text)})`);

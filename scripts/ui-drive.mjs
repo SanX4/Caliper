@@ -2,17 +2,28 @@
 // through the WebView's debugging port. Used by the UI checks and screenshots.
 import { spawn, execFileSync } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:net';
 import { join, resolve } from 'node:path';
 import { appExe, cliExe, envName } from './product.mjs';
 
 export const root = resolve(import.meta.dirname, '..');
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export async function launch({ name = 'ui', port = 9333, profile = 'release', keep = false, more = {} } = {}) {
+/** Windows and its virtual machines keep changing blocks of ports to
+    themselves, so none is taken for granted. */
+export const freePort = () => new Promise((ok) => {
+  const server = createServer().listen(0, '127.0.0.1', () => {
+    const { port } = server.address();
+    server.close(() => ok(port));
+  });
+});
+
+export async function launch({ name = 'ui', profile = 'release', keep = false, more = {} } = {}) {
   const data = join(root, '.cache', name);
   if (!keep) rmSync(data, { recursive: true, force: true });
   mkdirSync(data, { recursive: true });
   const bin = join(root, 'target', profile);
+  const port = await freePort();
   const env = {
     ...process.env,
     [envName('DATA_DIR')]: data,
