@@ -15,6 +15,7 @@ import android.provider.Settings
 import android.util.Log
 import android.view.HapticFeedbackConstants
 import android.view.ViewTreeObserver
+import android.view.inputmethod.InputMethodManager
 import android.webkit.WebView
 import android.widget.FrameLayout
 import androidx.activity.BackEventCompat
@@ -182,6 +183,7 @@ class MainActivity : ComponentActivity(), Page.Shell {
                 enableEdgeToEdge(style, style)
             }
             "layers" -> back.isEnabled = JSONObject(args).optBoolean("any")
+            "type" -> type()
             "tremble" -> tremble(JSONObject(args).optString("kind"))
         }
         return "null"
@@ -249,6 +251,16 @@ class MainActivity : ComponentActivity(), Page.Shell {
         } catch (e: ActivityNotFoundException) {
             JSONObject().put("code", "not_opened").put("message", e.message).toString()
         }
+    }
+
+    /** Brings the keyboard for the field that the page has put the cursor in. The
+        window may still be on its way, and a keyboard only comes to one in front. */
+    private fun type(tries: Int = 10) {
+        val view = page?.view ?: return
+        view.requestFocus()
+        val keyboard = getSystemService(InputMethodManager::class.java)
+        if (view.hasWindowFocus() && keyboard.isActive(view)) keyboard.showSoftInput(view, 0)
+        else if (tries > 0) view.postDelayed({ type(tries - 1) }, 50)
     }
 
     private fun tremble(kind: String) {

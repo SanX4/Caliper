@@ -6,51 +6,114 @@
     android:background="@drawable/widget"
     android:clipToOutline="true"
     android:orientation="vertical"
-    android:padding="6dp">
+    android:padding="8dp">
 
     <LinearLayout
         android:id="@+id/head"
         android:layout_width="match_parent"
-        android:layout_height="44dp"
+        android:layout_height="48dp"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="12dp">
+        android:paddingStart="12dp"
+        android:paddingEnd="4dp">
 
         <TextView
             android:id="@+id/day"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:maxLines="1"
             android:text="@string/today"
             android:textColor="@color/text"
-            android:textSize="16sp"
+            android:textSize="20sp"
             android:textStyle="bold" />
 
         <TextView
-            android:id="@+id/left"
+            android:id="@+id/date"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
             android:paddingHorizontal="8dp"
+            android:textAlignment="viewStart"
             android:textColor="@color/text_2"
             android:textSize="14sp" />
 
-        <ImageView
+        <FrameLayout
             android:id="@+id/add"
             android:layout_width="48dp"
-            android:layout_height="44dp"
-            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:layout_height="48dp"
             android:contentDescription="@string/add_label"
-            android:scaleType="center"
-            android:src="@drawable/plus"
-            android:tint="@color/brand" />
+            android:foreground="?android:attr/selectableItemBackgroundBorderless">
+
+            <ImageView
+                android:id="@+id/add_disc"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_gravity="center"
+                android:src="@drawable/disc"
+                android:tint="@color/hand" />
+
+            <ImageView
+                android:id="@+id/add_icon"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="center"
+                android:src="@drawable/plus"
+                android:tint="@color/brand" />
+        </FrameLayout>
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/measure"
+        android:layout_width="match_parent"
+        android:layout_height="28dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="12dp"
+        android:paddingBottom="8dp">
+
+        <FrameLayout
+            android:layout_width="0dp"
+            android:layout_height="12dp"
+            android:layout_weight="1">
+
+            <ImageView
+                android:id="@+id/scale"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="fitXY"
+                android:src="@drawable/scale"
+                android:tint="@color/faint" />
+
+            <ImageView
+                android:id="@+id/scale_done"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="fitXY"
+                android:src="@drawable/scale_done"
+                android:tint="@color/brand" />
+        </FrameLayout>
+
+        <TextView
+            android:id="@+id/part"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFeatureSettings="tnum"
+            android:maxLines="1"
+            android:paddingStart="12dp"
+            android:textColor="@color/text_2"
+            android:textSize="13sp" />
     </LinearLayout>
 
     <LinearLayout
         android:id="@+id/hand"
         android:layout_width="match_parent"
-        android:layout_height="52dp"
+        android:layout_height="60dp"
+        android:background="@drawable/hand"
         android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:orientation="horizontal"
+        android:paddingEnd="4dp">
 
         <ImageView
             android:id="@+id/check"
@@ -59,7 +122,7 @@
             android:background="?android:attr/selectableItemBackgroundBorderless"
             android:scaleType="center"
             android:src="@drawable/box"
-            android:tint="@color/faint" />
+            android:tint="@color/text_2" />
 
         <LinearLayout
             android:id="@+id/open"
@@ -78,7 +141,7 @@
                 android:text="@string/widget_about"
                 android:textAlignment="viewStart"
                 android:textColor="@color/text"
-                android:textSize="15sp"
+                android:textSize="16sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -94,25 +157,41 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFeatureSettings="tnum"
-                android:textColor="@color/text_2"
-                android:textSize="13sp"
+                android:includeFontPadding="false"
+                android:textColor="@color/text"
+                android:textSize="20sp"
                 android:visibility="gone" />
         </LinearLayout>
 
-        <ImageView
+        <FrameLayout
             android:id="@+id/play"
             android:layout_width="48dp"
             android:layout_height="48dp"
-            android:background="?android:attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/task_start"
-            android:scaleType="center"
-            android:src="@drawable/play"
-            android:tint="@color/brand" />
+            android:foreground="?android:attr/selectableItemBackgroundBorderless">
+
+            <ImageView
+                android:id="@+id/play_disc"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_gravity="center"
+                android:src="@drawable/disc"
+                android:tint="@color/brand" />
+
+            <ImageView
+                android:id="@+id/play_icon"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="center"
+                android:src="@drawable/play"
+                android:tint="@color/on_disc" />
+        </FrameLayout>
     </LinearLayout>
 
     <LinearLayout
         android:id="@+id/rows"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical" />
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingTop="4dp" />
 </LinearLayout>

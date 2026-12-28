@@ -6,7 +6,7 @@
   import { flow } from '../lib/flow.svelte';
   import { addDays, duration, locale, t, tn, when, type Key } from '../lib/i18n.svelte';
   import { app, type AddBase } from '../lib/app.svelte';
-  import { onPhone } from '../lib/host';
+  import { invoke, onPhone } from '../lib/host';
   import { sheet } from '../lib/layers.svelte';
   import DatePicker from './DatePicker.svelte';
   import Icon, { type IconName } from './Icon.svelte';
@@ -48,6 +48,9 @@
     if (app.adding) {
       if (!box.open) box.showModal();
       input.focus();
+      // Without a touch in the page itself, as from the widget, the web view
+      // would leave the keyboard away.
+      if (onPhone) void invoke('type');
     } else if (box.open) box.close();
   });
 

@@ -90,6 +90,8 @@ object Notes {
         timer = note.toString()
         val counts = !note.isNull("at")
         val built = build(context, STAYS, note, null)
+            // Samsung puts the time right behind the title, with nothing between.
+            .setContentTitle(note.getString("title") + "\u2002")
             .setCategory("stopwatch")
             .setOngoing(true)
             .setOnlyAlertOnce(true)

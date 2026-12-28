@@ -4,6 +4,8 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
+import android.icu.text.DateFormat
+import android.icu.util.ULocale
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
@@ -11,6 +13,9 @@ import android.util.SizeF
 import android.view.View
 import android.widget.RemoteViews
 import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /** The task at hand on the home screen and, where there is room, the rest of the
     day. */
@@ -32,11 +37,14 @@ class Widget : AppWidgetProvider() {
     }
 
     companion object {
-        /** In dp: the edges, the line of the day, the task at hand, one more. */
-        private const val EDGE = 12f
-        private const val HEAD = 44f
-        private const val HAND = 52f
+        /** In dp: the edges, the day with its scale, the task at hand, one more. */
+        private const val EDGE = 16f
+        private const val HEAD = 76f
+        private const val HAND = 60f
         private const val ROW = 44f
+
+        /** The spaces on the scale of the day. */
+        private const val STEPS = 60
 
         fun draw(context: Context, day: JSONObject) {
             val manager = AppWidgetManager.getInstance(context)
@@ -55,7 +63,7 @@ class Widget : AppWidgetProvider() {
         }
 
         /** With so many more tasks. -1: only the one at hand. */
-        private fun height(rows: Int) = if (rows < 0) EDGE + HAND - 14f else EDGE + HEAD + HAND + rows * ROW
+        private fun height(rows: Int) = if (rows < 0) HAND else EDGE + HEAD + HAND + 4f + rows * ROW
 
         private fun views(context: Context, day: JSONObject, rows: Int): RemoteViews {
             val look = Look(context, day.getString("theme"))
@@ -63,22 +71,50 @@ class Widget : AppWidgetProvider() {
             look.ground(all)
             all.setInt(android.R.id.background, "setLayoutDirection", if (day.getBoolean("rtl")) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR)
 
-            all.setViewVisibility(R.id.head, if (rows < 0) View.GONE else View.VISIBLE)
-            all.setTextViewText(R.id.day, day.getString("today"))
+            for (part in listOf(R.id.head, R.id.measure)) all.setViewVisibility(part, if (rows < 0) View.GONE else View.VISIBLE)
+            val today = day.getString("day")
+            all.setTextViewText(R.id.day, written(day, today, "EEEE"))
             look.text(all, R.id.day, "text")
-            all.setTextViewText(R.id.left, day.getString("left"))
-            look.text(all, R.id.left, "text_2")
-            look.icon(all, R.id.add, "brand")
+            all.setTextViewText(R.id.date, written(day, today, "dMMMM"))
+            look.text(all, R.id.date, "text_2")
+            look.icon(all, R.id.add_disc, "hand")
+            look.icon(all, R.id.add_icon, "brand")
+            measure(all, look, day)
             all.setOnClickPendingIntent(R.id.head, Outside.goLater(context, """{"view":"today"}"""))
             all.setOnClickPendingIntent(R.id.add, Outside.goLater(context, """{"add":true}"""))
 
-            hand(context, all, look, day)
+            hand(context, all, look, day, alone = rows < 0)
             all.removeAllViews(R.id.rows)
-            for (i in 0 until rows) all.addView(R.id.rows, row(context, look, day.getJSONArray("rows").getJSONObject(i)))
+            for (i in 0 until rows) all.addView(R.id.rows, row(context, look, day.getJSONArray("rows").getJSONObject(i), day))
+            if (rows == day.getJSONArray("rows").length()) all.addView(R.id.rows, RemoteViews(context.packageName, R.layout.widget_rest))
             return all
         }
 
-        private fun hand(context: Context, all: RemoteViews, look: Look, day: JSONObject) {
+        /** How much of the day is done, on the scale and as a number. */
+        private fun measure(all: RemoteViews, look: Look, day: JSONObject) {
+            val done = day.getInt("done")
+            val steps = when (val of = day.getInt("of")) {
+                0, done -> STEPS
+                // What was begun shows, and only the end is the end.
+                else -> (STEPS * done / of).coerceIn(if (done > 0) 1 else 0, STEPS - 1)
+            }
+            // Each line stands before its space: with the space it is whole.
+            all.setInt(R.id.scale_done, "setImageLevel", 10_000 * steps / STEPS)
+            look.icon(all, R.id.scale, "faint")
+            look.icon(all, R.id.scale_done, "brand")
+            all.setTextViewText(R.id.part, day.getString("part"))
+            look.text(all, R.id.part, "text_2")
+        }
+
+        /** A day as the screens write it (ui/src/lib/i18n.svelte.ts). */
+        private fun written(day: JSONObject, date: String, parts: String): String {
+            val calendar = if (day.getString("calendar") == "jalali") "persian" else "gregorian"
+            val locale = ULocale((if (day.getBoolean("rtl")) "fa_IR" else "en_GB") + "@calendar=$calendar")
+            val noon = SimpleDateFormat("yyyy-MM-dd HH", Locale.ROOT).parse("$date 12") ?: Date()
+            return DateFormat.getInstanceForSkeleton(parts, locale).format(noon)
+        }
+
+        private fun hand(context: Context, all: RemoteViews, look: Look, day: JSONObject, alone: Boolean) {
             val task = if (day.isNull("task")) null else day.getString("task")
             val running = day.getBoolean("running")
             all.setTextViewText(R.id.title, day.getString("title"))
@@ -86,12 +122,15 @@ class Widget : AppWidgetProvider() {
             val button = if (task == null) View.INVISIBLE else View.VISIBLE
             all.setViewVisibility(R.id.check, if (task == null) View.GONE else View.VISIBLE)
             all.setViewVisibility(R.id.play, button)
-            all.setViewPadding(R.id.open, if (task == null) dp(context, 12) else 0, 0, if (task == null) dp(context, 12) else 0, 0)
-            look.icon(all, R.id.check, "faint")
+            val side = if (task == null) dp(context, 12) else 0
+            all.setViewPadding(R.id.open, side, 0, side, 0)
+            look.icon(all, R.id.check, "text_2")
+            all.setContentDescription(R.id.check, day.getString("complete"))
 
-            all.setImageViewResource(R.id.play, if (running) R.drawable.stop else R.drawable.play)
-            look.icon(all, R.id.play, if (running) "running" else "brand", always = true)
-            look.current(all, R.id.hand, running)
+            all.setImageViewResource(R.id.play_icon, if (running) R.drawable.stop else R.drawable.play)
+            all.setContentDescription(R.id.play, day.getString(if (running) "stop" else "start"))
+            look.icon(all, R.id.play_disc, if (running) "running" else "brand")
+            look.card(all, R.id.hand, running, bare = alone)
 
             // Android counts by itself.
             val counts = !day.isNull("at")
@@ -100,7 +139,7 @@ class Widget : AppWidgetProvider() {
             all.setTextViewText(R.id.note, note)
             look.text(all, R.id.note, "text_2")
             all.setViewVisibility(R.id.count, if (counts) View.VISIBLE else View.GONE)
-            look.text(all, R.id.count, "text_2")
+            look.text(all, R.id.count, "text")
             val base = SystemClock.elapsedRealtime() + day.optLong("at") - System.currentTimeMillis()
             all.setChronometerCountDown(R.id.count, day.optBoolean("down"))
             all.setChronometer(R.id.count, base, null, counts)
@@ -112,13 +151,15 @@ class Widget : AppWidgetProvider() {
             all.setOnClickPendingIntent(R.id.play, Answer.later(context, if (running) "pause:" else "start:$task"))
         }
 
-        private fun row(context: Context, look: Look, task: JSONObject): RemoteViews {
+        private fun row(context: Context, look: Look, task: JSONObject, day: JSONObject): RemoteViews {
             val row = RemoteViews(context.packageName, R.layout.widget_row)
             val id = task.getString("id")
             row.setTextViewText(R.id.title, task.getString("title"))
-            look.text(row, R.id.title, if (task.getBoolean("late")) "late" else "text")
-            row.setTextViewText(R.id.time, task.getString("time"))
-            look.text(row, R.id.time, "text_2")
+            look.text(row, R.id.title, "text")
+            val late = if (task.isNull("late")) null else task.getString("late")
+            row.setTextViewText(R.id.time, if (late == null) task.getString("time") else late.ifEmpty { written(day, task.getString("day"), "dMMM") })
+            look.text(row, R.id.time, if (late == null) "text_2" else "late")
+            row.setContentDescription(R.id.check, day.getString("complete"))
             look.icon(row, R.id.check, "faint")
             row.setOnClickPendingIntent(R.id.check, Answer.later(context, "done:$id", id))
             row.setOnClickPendingIntent(R.id.title, Outside.goLater(context, JSONObject().put("task", id).toString()))
@@ -139,6 +180,7 @@ class Widget : AppWidgetProvider() {
             "faint" -> pick(R.color.faint, R.color.faint_light, R.color.faint_dark)
             "running" -> pick(R.color.running, R.color.running_light, R.color.running_dark)
             "late" -> pick(R.color.late, R.color.late_light, R.color.late_dark)
+            "hand" -> pick(R.color.hand, R.color.hand_light, R.color.hand_dark)
             else -> pick(R.color.brand, R.color.brand_light, R.color.brand_dark)
         }
 
@@ -151,8 +193,12 @@ class Widget : AppWidgetProvider() {
         fun ground(all: RemoteViews) =
             all.setInt(android.R.id.background, "setBackgroundResource", pick(R.drawable.widget, R.drawable.widget_light, R.drawable.widget_dark))
 
-        fun current(all: RemoteViews, view: Int, on: Boolean) =
-            all.setInt(view, "setBackgroundResource", if (on) pick(R.drawable.current, R.drawable.current_light, R.drawable.current_dark) else 0)
+        /** Behind the task at hand. [bare]: only while its time runs. */
+        fun card(all: RemoteViews, view: Int, running: Boolean, bare: Boolean) = all.setInt(view, "setBackgroundResource", when {
+            running -> pick(R.drawable.current, R.drawable.current_light, R.drawable.current_dark)
+            bare -> 0
+            else -> pick(R.drawable.hand, R.drawable.hand_light, R.drawable.hand_dark)
+        })
 
         fun text(all: RemoteViews, view: Int, name: String) {
             when {
@@ -162,10 +208,9 @@ class Widget : AppWidgetProvider() {
             }
         }
 
-        fun icon(all: RemoteViews, view: Int, name: String, always: Boolean = false) {
+        fun icon(all: RemoteViews, view: Int, name: String) {
             when {
                 own -> all.setInt(view, "setColorFilter", context.getColor(color(name)))
-                !always -> {}
                 Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> all.setColor(view, "setColorFilter", color(name))
                 else -> all.setInt(view, "setColorFilter", context.getColor(color(name)))
             }

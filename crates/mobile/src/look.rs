@@ -2,7 +2,7 @@
 //! notifications, the next alarm and the widget. Asked for after every change
 //! and whenever Android wakes the app.
 
-use caliper_core::settings::{Language, Theme};
+use caliper_core::settings::{Language, Settings};
 use caliper_core::store::Store;
 use caliper_protocol::product::NAME;
 use caliper_protocol::{Actor, ApiError};
@@ -59,7 +59,7 @@ pub fn look(store: &mut Store, params: Value) -> Result<Value, ApiError> {
         // Whether anything would ever ring or be shown.
         "speaks": tick.next_ms.is_some() || timer["running"] == true || focus["active"] == true,
         "new_day": new_day,
-        "widget": widget(store, language, settings.theme, &timer, &focus),
+        "widget": widget(store, language, &settings, &timer, &focus),
         "words": {
             "reminders": say("settings.reminders"), "timer": say("notify.timer"),
             "add": say("add.label"), "calendar": say("calendar"), "focus": say("focus"),
@@ -136,28 +136,45 @@ fn timer_note(language: Language, timer: &Value, focus: &Value) -> Value {
     })
 }
 
-fn widget(store: &mut Store, language: Language, theme: Theme, timer: &Value, focus: &Value) -> Value {
+fn widget(store: &mut Store, language: Language, settings: &Settings, timer: &Value, focus: &Value) -> Value {
     let first = glance::look(store);
     let today = ask(store, "get_view", json!({ "view": "today" }));
     let day = today["day"].as_str().unwrap_or_default();
+    let yesterday = day
+        .parse::<chrono::NaiveDate>()
+        .ok()
+        .and_then(|d| d.pred_opt())
+        .map_or(String::new(), |d| d.to_string());
     let open: Vec<&Value> = glance::open_today(&today).collect();
+    let done = today["done"].as_array().map_or(0, Vec::len);
+    let of = done + open.len();
+    let time = |t: &Value| {
+        let due = t["due"].as_str().unwrap_or_default();
+        digits(language, due.split_once('T').filter(|(d, _)| *d == day).map_or("", |(_, time)| time))
+    };
+    let at = open.iter().find(|t| t["id"].as_str() == first.task.as_deref()).map(|t| time(t));
+    let note: Vec<String> = [at.unwrap_or_default(), first.note].into_iter().filter(|part| !part.is_empty()).collect();
     let rows: Vec<Value> = open
         .iter()
         .filter(|t| t["id"].as_str() != first.task.as_deref())
         .take(ROWS)
         .map(|t| {
             let due = t["due"].as_str().unwrap_or_default();
-            let time = due.split_once('T').filter(|(d, _)| *d == day).map_or("", |(_, time)| time);
-            json!({ "id": t["id"], "title": t["title"], "time": digits(language, time), "late": due.get(..10).is_some_and(|d| d < day) })
+            // How the days are called is Android's to say, but for the last one.
+            let late = due.get(..10).filter(|d| *d < day);
+            json!({ "id": t["id"], "title": t["title"], "time": time(t), "day": late,
+                "late": late.map(|d| if d == yesterday { word(language, "yesterday") } else { String::new() }) })
         })
         .collect();
     // While nothing holds it, a stretch of time counts by itself here too.
     let counting = timer_note(language, timer, focus);
     json!({
-        "theme": theme, "rtl": language == Language::Fa, "app": NAME,
+        "theme": settings.theme, "rtl": language == Language::Fa, "app": NAME,
         "start": word(language, "task.start"), "stop": word(language, "task.stop"),
-        "today": word(language, "today"), "left": digits(language, &open.len().to_string()),
-        "task": first.task, "title": first.title, "note": first.note, "running": first.running,
+        "complete": word(language, "task.complete"),
+        "day": day, "calendar": settings.calendar, "done": done, "of": of,
+        "part": digits(language, &format!("{done}/{of}")),
+        "task": first.task, "title": first.title, "note": note.join(" \u{b7} "), "running": first.running,
         "at": counting["at"], "down": counting["down"], "rows": rows,
     })
 }
@@ -381,9 +398,22 @@ mod tests {
         let first = phone.add("Write @today 9:30");
         phone.add("Read @today 14:00");
         let widget = phone.look()["widget"].clone();
-        assert_eq!((&widget["task"], &widget["left"]), (&json!(first), &json!("2")));
+        assert_eq!((&widget["task"], &widget["part"]), (&json!(first), &json!("0/2")));
+        assert_eq!(widget["note"], "09:30");
         assert_eq!((&widget["rows"][0]["title"], &widget["rows"][0]["time"]), (&json!("Read"), &json!("14:00")));
         phone.press(&format!("done:{first}"));
-        assert_eq!(phone.look()["widget"]["title"], "Read");
+        let widget = phone.look()["widget"].clone();
+        assert_eq!((&widget["title"], &widget["part"]), (&json!("Read"), &json!("1/2")));
+
+        phone.add("Think @today");
+        phone.later(24 * 60);
+        phone.add("Rest @today");
+        let row = phone.look()["widget"]["rows"][0].clone();
+        assert_eq!((&row["late"], &row["day"]), (&json!("Yesterday"), &json!("2026-03-04")));
+        phone.later(24 * 60);
+        phone.add("Walk @today");
+        let widget = phone.look()["widget"].clone();
+        assert_eq!((&widget["day"], &widget["calendar"]), (&json!("2026-03-06"), &json!("gregorian")));
+        assert_eq!(widget["rows"][0]["late"], "");
     }
 }

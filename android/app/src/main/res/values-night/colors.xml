@@ -1,14 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- As in ui/src/styles/tokens.css. -->
+<!-- As in ui/src/styles/tokens.css, but for the thin ones: they are as they come
+     out over the ground, for a widget colors its icons with whole colors only. -->
 <resources>
     <!-- What the page has behind it, until it is there. -->
     <color name="background">#131314</color>
     <color name="ground">#242424</color>
     <color name="text">#E6E6E6</color>
-    <color name="text_2">#A6EBEBEB</color>
-    <color name="faint">#66E6E6E6</color>
+    <color name="text_2">#A5A5A5</color>
+    <color name="faint">#727272</color>
     <color name="brand">#7BA5F0</color>
     <color name="running">#FF4081</color>
     <color name="current">#583541</color>
     <color name="late">#FF8A80</color>
+    <color name="hand">#323945</color>
 </resources>
