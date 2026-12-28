@@ -145,12 +145,15 @@ Caliper for Android has the same screens. What is different:
 - **Reminders** ring with the app closed and after a restart, once the phone has been unlocked. They
   can be put off or completed in the notification.
 - **The timer** is a notification with a clock. After two hours it asks whether you are still at it.
-- **The widget** shows the day, the task at hand and as many more tasks as it has room for. Ticking
-  and starting the timer work from there.
+- **The widget** is small: the task whose time runs with its clock, or the next one. A touch opens
+  the app.
 - **Two tiles** for the quick settings: one adds a task, the other starts and stops the timer.
 - **Share** a text or a link from any app to Caliper to make a task of it.
-- AI apps work with Caliper on the computer, and what they do arrives with everything else. An AI app
-  on the phone cannot reach Caliper.
+- **The phone's assistant** can add a task, with a day, a time and how long it takes, on Android 16 or
+  newer. It can do nothing else and cannot read your tasks. What it adds shows its name and can be
+  undone. So far Google lets Gemini do this only with apps in its preview, and Caliper is
+  [not among them yet](LIMITATIONS.md).
+- Other AI apps work with Caliper on the computer, and what they do arrives with everything else.
 
 If reminders come late, take Caliper out of the apps that the phone puts to sleep: on Samsung under
 **Settings > Battery > Background usage limits**.
@@ -175,7 +178,7 @@ some filters of boards, and focus sessions.
 ## Setup without questions
 
 ```powershell
-.\Caliper-0.3.1-windows-x64-setup.exe /VERYSILENT /DIR="D:\Apps\Caliper"
+.\Caliper-0.4.0-windows-x64-setup.exe /VERYSILENT /DIR="D:\Apps\Caliper"
 & "D:\Apps\Caliper\unins000.exe" /VERYSILENT                # keeps your tasks
 & "D:\Apps\Caliper\unins000.exe" /VERYSILENT /DELETEDATA    # deletes them and all backups
 ```

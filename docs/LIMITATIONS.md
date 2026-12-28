@@ -23,7 +23,11 @@
   would tell the phone when it has stopped.
 - With the app open, the phone's web view and its pictures take 220 to 250 MB of memory; an empty page
   takes as much. Half a minute after it is left, the app ends and takes none.
-- On Android, AI apps on the phone cannot reach Caliper, and there is no command line. The app cannot
+- "Hey Google" does not add tasks to Caliper yet. The app offers it to the phone as an
+  [app function](https://developer.android.com/ai/appfunctions), and that works, but Gemini calls the
+  functions of apps only within a preview that Google admits apps to, and only for apps from its Play
+  Store.
+- Other AI apps on the phone cannot reach Caliper, and there is no command line there. The app cannot
   notice that you are away from your work.
 - After a restart of the phone, reminders ring once it has been unlocked for the first time.
 - Files attached on the computer open only there.

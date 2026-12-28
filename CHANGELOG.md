@@ -7,15 +7,23 @@ release may change how things work.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-28
+
 ### Added
 
 - **Caliper for Android**, with every screen of the Windows app made for touch,
   reminders that ring with the app closed, a timer in the notifications, a
-  widget, two tiles, and sharing to Caliper from any app.
+  small widget with the task at hand, two tiles, and sharing to Caliper from any app.
 - **One list on the phone and the computer.** They talk to each other directly
   and encrypted, with no server and no account. Connect a phone under
   **Settings > Phone**. The computer opens a port only for that.
 - What an AI did on the computer shows on the phone, and can be undone there.
+- The assistant of an Android 16 phone can add a task, and only that. Google does not let Gemini use
+  it yet, see [what Caliper cannot do](docs/LIMITATIONS.md).
+
+### Changed
+
+- An empty Today shows how far the day is: the sun on the scale of a caliper, and a moon at night.
 
 ## [0.3.1] - 2026-12-25
 
@@ -92,6 +100,7 @@ The first public release.
 - `caliper-cli.exe` no longer needs the Visual C++ runtime, which a fresh Windows
   does not have.
 
-[Unreleased]: https://github.com/SanX4/Caliper/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/SanX4/Caliper/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/SanX4/Caliper/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/SanX4/Caliper/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/SanX4/Caliper/releases/tag/v0.3.0

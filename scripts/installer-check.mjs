@@ -80,9 +80,20 @@ function connect() {
 const contents = () => {
   const db = new DatabaseSync(join(data, database), { readOnly: true });
   const tables = db.prepare("SELECT name, sql FROM sqlite_schema WHERE type = 'table' AND name <> 'runtime' AND name NOT LIKE 'sqlite_stat%' ORDER BY name").all();
-  const all = [db.prepare('PRAGMA user_version').get(), ...tables, ...tables.map((t) => db.prepare(`SELECT * FROM "${t.name}"`).all())];
+  const version = db.prepare('PRAGMA user_version').get().user_version;
+  const all = tables.map(({ name, sql }) => ({ name, sql, columns: db.prepare(`PRAGMA table_info("${name}")`).all().map((c) => c.name), rows: db.prepare(`SELECT * FROM "${name}"`).all() }));
   db.close();
-  return JSON.stringify(all);
+  return { version, tables: all };
+};
+/** The tables that lost or changed something. A newer version may lay out the
+ * database anew and add to it, but what was there has to be there still. */
+const changed = (before, after) => {
+  if (before.version === after.version) return JSON.stringify(before) === JSON.stringify(after) ? [] : ['the same layout, other data'];
+  return before.tables.filter((was) => {
+    const is = after.tables.find((t) => t.name === was.name);
+    const rows = (t) => JSON.stringify(t.rows.map((row) => was.columns.map((c) => row[c])));
+    return !is || was.columns.some((c) => !is.columns.includes(c)) || rows(is) !== rows(was);
+  }).map((t) => t.name);
 };
 /** As `pipe_name` in crates/protocol. */
 function pipeName(dir) {
@@ -141,7 +152,9 @@ try {
   check('with the new program behind it', running().filter((p) => p.path.toLowerCase().includes(cliExe)).length === 2, JSON.stringify(running()));
   check('and the AI is told to look at the tools again', ai.told.includes('notifications/tools/list_changed'), ai.told.join());
   check('the new app runs', apps().length === 1);
-  check('on exactly the same data', contents() === before);
+  const now = contents();
+  const lost = changed(before, now);
+  check(`on ${now.version === before.version ? 'exactly the same data' : `the same data, laid out anew (${before.version} to ${now.version})`}`, lost.length === 0, lost.join());
   check('and still starts with Windows', read(RUN, product) === command, read(RUN, product));
   ai.server.stdin.end();
   await sleep(700);

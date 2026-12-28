@@ -22,6 +22,8 @@ Only the latest release gets fixes.
 - A connected AI can read, add, change and delete everything in Caliper except the backups, and what
   it reads goes to that AI's provider. Every change can be undone. It cannot empty the trash, and it
   cannot list, restore or delete backups.
+- The assistant of an Android phone can add tasks and nothing else: it cannot read, change or delete
+  one. Android decides which assistants may.
 - Text in a task may have been written by somebody else, or by an AI. Caliper tells AI apps to treat
   titles and notes as data, but whether they do is up to them.
 - A click on an attached file opens it only if it is a plain document, picture, sound or video. All

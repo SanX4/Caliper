@@ -95,6 +95,7 @@ pub fn call(method: &str, params: &str) -> Result<(Value, Option<Value>), ApiErr
     let mut place = store();
     let store = place.as_mut().ok_or_else(|| ApiError::new("closed", "The database is not open."))?;
     let params: Value = serde_json::from_str(params).map_err(|e| ApiError::new("invalid", e.to_string()))?;
+    let mut actor = Actor::user();
     let (method, params) = match method {
         "take_recovered" => return Ok((json!(store.take_recovered()), None)),
         "look" => {
@@ -119,9 +120,13 @@ pub fn call(method: &str, params: &str) -> Result<(Value, Option<Value>), ApiErr
             Request::Call(method, params) => (method, params),
             _ => return Ok((Value::Null, None)),
         },
+        // The assistant of the phone, which can add and nothing else.
+        "assist" => {
+            actor = Actor::ai("assistant");
+            ("add_tasks", params)
+        }
         _ => (method, params),
     };
-    let actor = Actor::user();
     let reply = store.call(method, params, &actor, None)?;
     if let Some(link) = LINK.get().filter(|_| reply.change.is_some()) {
         link.changed();
@@ -196,4 +201,36 @@ pub extern "system" fn Java_app_caliper_Core_call(
         }
     }
     array.into_raw()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn ask(method: &str, params: Value) -> Value {
+        call(method, &params.to_string()).unwrap_or_else(|e| panic!("{method}: {}", e.message)).0
+    }
+
+    #[test]
+    fn the_assistant_adds_and_that_can_be_undone() {
+        let dir = std::env::temp_dir().join(format!("caliper-assist-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        open(dir.to_str().unwrap(), false, "test").unwrap();
+
+        let task = json!({ "tasks": [{ "title": "Plan the launch", "due": "2030-01-02T10:00", "estimate_min": 45 }] });
+        let (added, change) = call("assist", &task.to_string()).unwrap();
+        assert_eq!(added["tasks"][0]["title"], "Plan the launch");
+        assert_eq!(added["tasks"][0]["due"], "2030-01-02T10:00");
+        let change = change.unwrap();
+        assert_eq!((&change["by_kind"], &change["by"]), (&json!("ai"), &json!("assistant")));
+
+        // It cannot say a date that Caliper does not know, and nothing is added then.
+        let wrong = json!({ "tasks": [{ "title": "Lost", "due": "someday" }] });
+        assert_eq!(call("assist", &wrong.to_string()).unwrap_err().code, "invalid");
+        let found = |text: &str| ask("search_tasks", json!({ "query": text }))["tasks"].as_array().unwrap().len();
+        assert_eq!((found("launch"), found("Lost")), (1, 0));
+
+        ask("undo", json!({ "change_id": change["change_id"] }));
+        assert_eq!(found("launch"), 0);
+    }
 }

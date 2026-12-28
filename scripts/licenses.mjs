@@ -53,7 +53,7 @@ at the addresses listed. The programs also contain the Rust standard library
 https://sqlite.org) and, on Windows, Microsoft's WebView2 loader, whose licence is
 below. The Android app also contains parts of these, all under the Apache License,
 version 2.0, whose text is below: AndroidX (https://github.com/androidx/androidx),
-Guava's ListenableFuture (https://github.com/google/guava), JSpecify
+Guava (https://github.com/google/guava), JSpecify
 (https://github.com/jspecify/jspecify), and Kotlin, its coroutines and JetBrains'
 annotations (https://github.com/JetBrains/kotlin, https://github.com/Kotlin/kotlinx.coroutines,
 https://github.com/JetBrains/java-annotations).

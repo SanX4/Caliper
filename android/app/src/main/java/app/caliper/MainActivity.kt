@@ -92,7 +92,7 @@ class MainActivity : ComponentActivity(), Page.Shell {
         if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
         target = when (intent.action) {
             Outside.GO -> intent.data?.schemeSpecificPart?.takeIf { it != "{}" }
-            Intent.ACTION_SEND -> shared(intent)
+            Intent.ACTION_SEND, "com.google.android.gms.actions.CREATE_NOTE", "android.intent.action.CREATE_NOTE" -> shared(intent)
             Intent.ACTION_VIEW -> code(intent)
             else -> null
         } ?: target
@@ -112,7 +112,7 @@ class MainActivity : ComponentActivity(), Page.Shell {
     /** The first line becomes the title. What does not fit there is kept below. */
     private fun shared(intent: Intent): String? {
         val text = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim().orEmpty()
-        val subject = intent.getStringExtra(Intent.EXTRA_SUBJECT)?.trim().orEmpty()
+        val subject = (intent.getStringExtra(Intent.EXTRA_SUBJECT) ?: intent.getStringExtra("com.google.android.gms.actions.extra.NAME"))?.trim().orEmpty()
         val title = subject.ifEmpty { text }.lineSequence().firstOrNull()?.trim()?.take(LONGEST_TITLE).orEmpty()
         if (title.isEmpty()) return null
         return JSONObject().put("add", true).put("text", title).apply { if (text.isNotEmpty() && text != title) put("notes", text) }.toString()

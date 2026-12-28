@@ -75,6 +75,9 @@ Tauri. The app has no server and no service, and uses the network only for the u
   time off" takes all since the timer was last known to be right.
 - 30 seconds after the app is left, its process ends: the web view gives its memory back in no other
   way. Buttons outside the app start it again without the web view.
+- `Assistant.kt` is an app function: Android starts the app for it without the web view. It reaches the
+  core as `assist`, which is `add_tasks` in the name of an AI and nothing else. To try it:
+  `adb shell cmd app_function execute-app-function` with `app.caliper.Assistant#addTask`.
 - The language of the app decides what is said. Only the names that Android's own lists show follow
   the phone; Gradle takes them from the same translations.
 

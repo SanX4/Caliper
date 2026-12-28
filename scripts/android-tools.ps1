@@ -14,7 +14,7 @@ New-Item -ItemType Directory -Force $dl, "$env:ANDROID_HOME\licenses" | Out-Null
 $google = 'https://dl.google.com/android/repository'
 $packages = @(
   @{ url = "$google/platform-tools_r37.0.4-win.zip"; sha1 = '1f41bf0a29e264e62226a9800c7e5b7c0f2b39e8'; to = 'sdk\platform-tools' }
-  @{ url = "$google/platform-36_r02.zip"; sha1 = '2c1a80dd4d9f7d0e6dd336ec603d9b5c55a6f576'; to = 'sdk\platforms\android-36' }
+  @{ url = "$google/platform-37.2_r02.zip"; sha1 = 'd52b3062af96f7c4dfdca5a479cd1db33ae83762'; to = 'sdk\platforms\android-37.2' }
   @{ url = "$google/build-tools_r37_windows.zip"; sha1 = 'e9c97e26b5b5678002e9d3fed632c841ae62d99f'; to = 'sdk\build-tools\37.0.0' }
   @{ url = "$google/android-ndk-r30-windows.zip"; sha1 = '9bf167a1985fa7d4a036186b78f702eab9179408'; to = 'sdk\ndk\30.0.16248370' }
   @{ url = 'https://services.gradle.org/distributions/gradle-9.9.4-bin.zip'; to = 'gradle-9.9.4' }

@@ -4,16 +4,12 @@
 
 use caliper_core::settings::{Language, Settings};
 use caliper_core::store::Store;
-use caliper_protocol::product::NAME;
 use caliper_protocol::{Actor, ApiError};
 use caliper_shell::glance::{self, length};
 use caliper_shell::notes::{describe, request, Request};
 use caliper_shell::words::{digits, word};
 use serde::Deserialize;
 use serde_json::{json, Value};
-
-/// More do not fit on the widget.
-const ROWS: usize = 8;
 
 #[derive(Default, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -136,46 +132,27 @@ fn timer_note(language: Language, timer: &Value, focus: &Value) -> Value {
     })
 }
 
+/// The task that time runs for, or the next one.
 fn widget(store: &mut Store, language: Language, settings: &Settings, timer: &Value, focus: &Value) -> Value {
-    let first = glance::look(store);
-    let today = ask(store, "get_view", json!({ "view": "today" }));
-    let day = today["day"].as_str().unwrap_or_default();
-    let yesterday = day
-        .parse::<chrono::NaiveDate>()
-        .ok()
-        .and_then(|d| d.pred_opt())
-        .map_or(String::new(), |d| d.to_string());
-    let open: Vec<&Value> = glance::open_today(&today).collect();
-    let done = today["done"].as_array().map_or(0, Vec::len);
-    let of = done + open.len();
-    let time = |t: &Value| {
-        let due = t["due"].as_str().unwrap_or_default();
-        digits(language, due.split_once('T').filter(|(d, _)| *d == day).map_or("", |(_, time)| time))
+    let hand = glance::look(store);
+    let due = hand.task.as_ref().filter(|_| !hand.running).map(|id| ask(store, "get_task", json!({ "id": id }))["due"].clone());
+    let today = ask(store, "get_view", json!({ "view": "today" }))["day"].clone();
+    let time = due.as_ref().and_then(Value::as_str).and_then(|d| d.split_once('T')).filter(|(day, _)| today == *day).map(|(_, time)| time);
+    let label = match &hand.task {
+        None => word(language, "today"),
+        Some(_) if hand.running => word(language, "widget.now"),
+        Some(_) => match time {
+            Some(time) => format!("{} \u{b7} {}", word(language, "widget.next"), digits(language, time)),
+            None => word(language, "widget.next"),
+        },
     };
-    let at = open.iter().find(|t| t["id"].as_str() == first.task.as_deref()).map(|t| time(t));
-    let note: Vec<String> = [at.unwrap_or_default(), first.note].into_iter().filter(|part| !part.is_empty()).collect();
-    let rows: Vec<Value> = open
-        .iter()
-        .filter(|t| t["id"].as_str() != first.task.as_deref())
-        .take(ROWS)
-        .map(|t| {
-            let due = t["due"].as_str().unwrap_or_default();
-            // How the days are called is Android's to say, but for the last one.
-            let late = due.get(..10).filter(|d| *d < day);
-            json!({ "id": t["id"], "title": t["title"], "time": time(t), "day": late,
-                "late": late.map(|d| if d == yesterday { word(language, "yesterday") } else { String::new() }) })
-        })
-        .collect();
     // While nothing holds it, a stretch of time counts by itself here too.
     let counting = timer_note(language, timer, focus);
     json!({
-        "theme": settings.theme, "rtl": language == Language::Fa, "app": NAME,
+        "theme": settings.theme, "rtl": language == Language::Fa,
         "start": word(language, "task.start"), "stop": word(language, "task.stop"),
-        "complete": word(language, "task.complete"),
-        "day": day, "calendar": settings.calendar, "done": done, "of": of,
-        "part": digits(language, &format!("{done}/{of}")),
-        "task": first.task, "title": first.title, "note": note.join(" \u{b7} "), "running": first.running,
-        "at": counting["at"], "down": counting["down"], "rows": rows,
+        "task": hand.task, "title": hand.title, "label": label, "running": hand.running,
+        "at": counting["at"], "down": counting["down"],
     })
 }
 
@@ -393,27 +370,22 @@ mod tests {
     }
 
     #[test]
-    fn the_widget_has_the_day() {
+    fn the_widget_has_the_task_at_hand_or_the_next() {
         let mut phone = Phone::new("widget");
         let first = phone.add("Write @today 9:30");
-        phone.add("Read @today 14:00");
+        phone.add("Read @today");
         let widget = phone.look()["widget"].clone();
-        assert_eq!((&widget["task"], &widget["part"]), (&json!(first), &json!("0/2")));
-        assert_eq!(widget["note"], "09:30");
-        assert_eq!((&widget["rows"][0]["title"], &widget["rows"][0]["time"]), (&json!("Read"), &json!("14:00")));
+        assert_eq!((&widget["title"], &widget["label"]), (&json!("Write"), &json!("Next \u{b7} 09:30")));
+        phone.press(&format!("start:{first}"));
+        let widget = phone.look()["widget"].clone();
+        assert_eq!((&widget["title"], &widget["label"]), (&json!("Write"), &json!("Now")));
+        assert!(widget["at"].is_i64());
         phone.press(&format!("done:{first}"));
         let widget = phone.look()["widget"].clone();
-        assert_eq!((&widget["title"], &widget["part"]), (&json!("Read"), &json!("1/2")));
-
-        phone.add("Think @today");
-        phone.later(24 * 60);
-        phone.add("Rest @today");
-        let row = phone.look()["widget"]["rows"][0].clone();
-        assert_eq!((&row["late"], &row["day"]), (&json!("Yesterday"), &json!("2026-03-04")));
-        phone.later(24 * 60);
-        phone.add("Walk @today");
+        assert_eq!((&widget["title"], &widget["label"]), (&json!("Read"), &json!("Next")));
+        let last = widget["task"].as_str().unwrap().to_string();
+        phone.press(&format!("done:{last}"));
         let widget = phone.look()["widget"].clone();
-        assert_eq!((&widget["day"], &widget["calendar"]), (&json!("2026-03-06"), &json!("gregorian")));
-        assert_eq!(widget["rows"][0]["late"], "");
+        assert_eq!((&widget["task"], &widget["label"]), (&Value::Null, &json!("Today")));
     }
 }

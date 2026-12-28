@@ -2,6 +2,7 @@ import groovy.json.JsonSlurper
 
 plugins {
     id("com.android.application")
+    id("com.google.devtools.ksp")
 }
 
 val root = rootDir.parentFile
@@ -11,7 +12,7 @@ val oldest = 29
 
 android {
     namespace = "app.caliper"
-    compileSdk = 36
+    compileSdk { version = release(37) { minorApiLevel = 2 } }
     buildToolsVersion = "37.0.0"
     ndkVersion = "30.0.16248370"
 
@@ -55,6 +56,8 @@ android {
 dependencies {
     implementation("androidx.activity:activity:1.13.1")
     implementation("androidx.webkit:webkit:1.18.0")
+    implementation("androidx.appfunctions:appfunctions:1.0.0")
+    ksp("androidx.appfunctions:appfunctions-compiler:1.0.0")
 }
 
 /** The core, built by Cargo with the compiler of the NDK. */

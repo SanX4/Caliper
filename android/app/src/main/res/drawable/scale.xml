@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- The scale of a caliper, for how much of the day is done. A longer line at
-     every tenth. Widget.STEPS counts the spaces. -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="362dp" android:height="14dp" android:viewportWidth="362" android:viewportHeight="14">
-    <path android:fillColor="#FF000000" android:pathData="M0 0h2V14h-2z M6 5h2V14h-2z M12 5h2V14h-2z M18 5h2V14h-2z M24 5h2V14h-2z M30 5h2V14h-2z M36 5h2V14h-2z M42 5h2V14h-2z M48 5h2V14h-2z M54 5h2V14h-2z M60 0h2V14h-2z M66 5h2V14h-2z M72 5h2V14h-2z M78 5h2V14h-2z M84 5h2V14h-2z M90 5h2V14h-2z M96 5h2V14h-2z M102 5h2V14h-2z M108 5h2V14h-2z M114 5h2V14h-2z M120 0h2V14h-2z M126 5h2V14h-2z M132 5h2V14h-2z M138 5h2V14h-2z M144 5h2V14h-2z M150 5h2V14h-2z M156 5h2V14h-2z M162 5h2V14h-2z M168 5h2V14h-2z M174 5h2V14h-2z M180 0h2V14h-2z M186 5h2V14h-2z M192 5h2V14h-2z M198 5h2V14h-2z M204 5h2V14h-2z M210 5h2V14h-2z M216 5h2V14h-2z M222 5h2V14h-2z M228 5h2V14h-2z M234 5h2V14h-2z M240 0h2V14h-2z M246 5h2V14h-2z M252 5h2V14h-2z M258 5h2V14h-2z M264 5h2V14h-2z M270 5h2V14h-2z M276 5h2V14h-2z M282 5h2V14h-2z M288 5h2V14h-2z M294 5h2V14h-2z M300 0h2V14h-2z M306 5h2V14h-2z M312 5h2V14h-2z M318 5h2V14h-2z M324 5h2V14h-2z M330 5h2V14h-2z M336 5h2V14h-2z M342 5h2V14h-2z M348 5h2V14h-2z M354 5h2V14h-2z M360 0h2V14h-2z" />
-</vector>

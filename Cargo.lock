@@ -265,7 +265,7 @@ dependencies = [
 
 [[package]]
 name = "caliper"
-version = "0.3.1"
+version = "0.4.0"
 dependencies = [
  "caliper-core",
  "caliper-protocol",
@@ -282,7 +282,7 @@ dependencies = [
 
 [[package]]
 name = "caliper-cli"
-version = "0.3.1"
+version = "0.4.0"
 dependencies = [
  "caliper-protocol",
  "serde_json",
@@ -291,7 +291,7 @@ dependencies = [
 
 [[package]]
 name = "caliper-core"
-version = "0.3.1"
+version = "0.4.0"
 dependencies = [
  "caliper-protocol",
  "chrono",
@@ -302,7 +302,7 @@ dependencies = [
 
 [[package]]
 name = "caliper-mobile"
-version = "0.3.1"
+version = "0.4.0"
 dependencies = [
  "caliper-core",
  "caliper-protocol",
@@ -316,7 +316,7 @@ dependencies = [
 
 [[package]]
 name = "caliper-protocol"
-version = "0.3.1"
+version = "0.4.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -325,7 +325,7 @@ dependencies = [
 
 [[package]]
 name = "caliper-shell"
-version = "0.3.1"
+version = "0.4.0"
 dependencies = [
  "caliper-core",
  "caliper-protocol",
@@ -335,7 +335,7 @@ dependencies = [
 
 [[package]]
 name = "caliper-sync"
-version = "0.3.1"
+version = "0.4.0"
 dependencies = [
  "blake2",
  "caliper-core",

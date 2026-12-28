@@ -7,10 +7,7 @@
     <color name="ground">#242424</color>
     <color name="text">#E6E6E6</color>
     <color name="text_2">#A5A5A5</color>
-    <color name="faint">#727272</color>
     <color name="brand">#7BA5F0</color>
     <color name="running">#FF4081</color>
     <color name="current">#583541</color>
-    <color name="late">#FF8A80</color>
-    <color name="hand">#323945</color>
 </resources>

@@ -17,10 +17,10 @@ class WidgetSizes : Activity() {
             runOnUiThread {
                 val dp = resources.displayMetrics.density
                 all.setPadding(0, (48 * dp).toInt(), 0, 0)
-                for ((wide, high) in listOf(180 to 60, 260 to 84, 360 to 100, 180 to 152, 260 to 200)) {
+                for ((wide, high) in listOf(110 to 48, 164 to 60, 164 to 90, 260 to 90, 360 to 200)) {
                     val frame = FrameLayout(this)
                     all.addView(frame, LinearLayout.LayoutParams((wide * dp).toInt(), (high * dp).toInt()).apply { topMargin = (10 * dp).toInt() })
-                    frame.addView(Widget.views(this, day, Widget.fitting(day, high.toFloat())).apply(this, frame))
+                    frame.addView(Widget.views(this, day, high.toFloat()).apply(this, frame))
                 }
             }
         }

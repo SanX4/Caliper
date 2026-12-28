@@ -10,6 +10,7 @@
   import { sectionMenu } from '../lib/places';
   import { swallowClick } from '../lib/touch';
   import { clockTime, dayText, duration, locale, num, t, when, type Key } from '../lib/i18n.svelte';
+  import DayPicture from './DayPicture.svelte';
   import Icon from './Icon.svelte';
   import Menu from './Menu.svelte';
   import Rows from './Rows.svelte';
@@ -165,10 +166,7 @@
   <div data-tasks bind:this={lists}>
     {#if ready && !open}
       <div class="empty">
-        <svg viewBox="0 0 96 72" width="96" height="72" aria-hidden="true">
-          <path class="sun" d="M28 46a20 20 0 0 1 40 0ZM48 8v10M20.700 18.700l7 7M75.300 18.700l-7 7M10 46h8M78 46h8" />
-          <path class="water" d="M8 56h80M22 66h52" />
-        </svg>
+        <DayPicture />
         <p class="lead">{t(here && app.today.done.length ? 'day.finished' : (`empty.${app.route.view}` as Key))}</p>
         {#if !here || !app.today.done.length}
           {#if here}<p>{t('empty.body')}</p>{/if}
@@ -285,23 +283,10 @@
     text-wrap: balance;
     display: grid;
     justify-items: center;
-    gap: var(--space-2);
-    padding: 56px var(--space-4) 40px;
+    gap: var(--space-3);
+    padding: 48px var(--space-4) 40px;
     text-align: center;
     color: var(--text-2);
-  }
-  .empty svg {
-    margin-bottom: var(--space-2);
-    fill: none;
-    stroke-width: 4;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-  .sun {
-    stroke: var(--warning);
-  }
-  .water {
-    stroke: var(--primary);
   }
   .lead {
     font-size: var(--size-5);

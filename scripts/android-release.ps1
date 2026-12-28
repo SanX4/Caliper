@@ -40,4 +40,13 @@ $apk = "$out\Caliper-$version-android-arm64.apk"
 if ($LASTEXITCODE) { throw 'The app was not signed' }
 & "$($tools.FullName)\apksigner.bat" verify --print-certs $apk
 if ($LASTEXITCODE) { throw 'The signature does not hold' }
+# Beside what installer\package.ps1 made of the same version.
+$release = "$root\target\dist\release"
+if (Test-Path "$release\*-$version-windows-*") {
+  Copy-Item $apk $release
+  $sums = Get-ChildItem $release -File -Exclude SHA256SUMS.txt | Sort-Object Name | ForEach-Object {
+    '{0}  {1}' -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name
+  }
+  [IO.File]::WriteAllText("$release\SHA256SUMS.txt", ($sums -join "`n") + "`n", (New-Object Text.UTF8Encoding $false))
+}
 "ready: $apk ($([math]::Round((Get-Item $apk).Length / 1MB, 1)) MB)"
