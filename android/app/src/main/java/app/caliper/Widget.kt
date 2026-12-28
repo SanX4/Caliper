@@ -10,6 +10,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.util.SizeF
+import android.view.Gravity
 import android.view.View
 import android.widget.RemoteViews
 import org.json.JSONObject
@@ -58,14 +59,22 @@ class Widget : AppWidgetProvider() {
             }
             for (id in ids) {
                 val high = manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)
-                manager.updateAppWidget(id, views(context, day, (rows downTo 0).firstOrNull { height(it) <= high } ?: -1))
+                manager.updateAppWidget(id, views(context, day, fitting(day, high.toFloat())))
             }
         }
 
         /** With so many more tasks. -1: only the one at hand. */
-        private fun height(rows: Int) = if (rows < 0) HAND else EDGE + HEAD + HAND + 4f + rows * ROW
+        private fun height(rows: Int) = when {
+            rows < 0 -> HAND
+            rows == 0 -> EDGE + HEAD + HAND
+            else -> EDGE + HEAD + HAND + 4f + rows * ROW
+        }
 
-        private fun views(context: Context, day: JSONObject, rows: Int): RemoteViews {
+        /** How many more tasks there is room for. */
+        fun fitting(day: JSONObject, high: Float) =
+            (day.getJSONArray("rows").length() downTo 0).firstOrNull { height(it) <= high } ?: -1
+
+        fun views(context: Context, day: JSONObject, rows: Int): RemoteViews {
             val look = Look(context, day.getString("theme"))
             val all = RemoteViews(context.packageName, R.layout.widget)
             look.ground(all)
@@ -83,6 +92,11 @@ class Widget : AppWidgetProvider() {
             all.setOnClickPendingIntent(R.id.head, Outside.goLater(context, """{"view":"today"}"""))
             all.setOnClickPendingIntent(R.id.add, Outside.goLater(context, """{"add":true}"""))
 
+            // Alone it stands in the middle of whatever height there is.
+            val edge = dp(context, 8)
+            all.setViewPadding(android.R.id.background, edge, if (rows < 0) 0 else edge, edge, if (rows < 0) 0 else edge)
+            all.setInt(android.R.id.background, "setGravity", if (rows < 0) Gravity.CENTER_VERTICAL else Gravity.TOP)
+            all.setViewVisibility(R.id.rows, if (rows > 0) View.VISIBLE else View.GONE)
             hand(context, all, look, day, alone = rows < 0)
             all.removeAllViews(R.id.rows)
             for (i in 0 until rows) all.addView(R.id.rows, row(context, look, day.getJSONArray("rows").getJSONObject(i), day))

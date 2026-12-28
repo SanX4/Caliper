@@ -10,6 +10,7 @@ Ordered by what a person using Caliper would miss first. See
 - **Update from inside the app**, as an offer you can switch off.
 - **Code signing**, so that Windows does not warn.
 - Try it on Windows 10, on slower computers, by touch and with a screen reader.
+- Try the Android app on phones of other makers, and with TalkBack.
 - Try notifications, waking from sleep and a changed clock on more computers.
 
 ## 2. More than one computer

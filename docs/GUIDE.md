@@ -131,6 +131,30 @@ When both changed the same task, the newest value of each field stays.
 What an AI does on the computer shows on the phone too. **My computer > What the AI did** lists it all
 with **Undo**. **Disconnect**, on either side, ends it and leaves the tasks on both.
 
+## On an Android phone
+
+Caliper for Android has the same screens. What is different:
+
+- **Install:** open the `.apk` file on the phone and allow the app you opened it with to install apps.
+  It needs Android 10 or newer on a 64-bit ARM phone. A new version goes over the old one and keeps
+  the tasks.
+- **Getting around:** the bar at the bottom has Today, the calendar, habits and **+** for a new task.
+  Everything else is under **More**.
+- **A task:** push it to one side to complete it, to the other to give it another day. Rest a finger
+  on it for its menu, or move it while you hold it.
+- **Reminders** ring with the app closed and after a restart, once the phone has been unlocked. They
+  can be put off or completed in the notification.
+- **The timer** is a notification with a clock. After two hours it asks whether you are still at it.
+- **The widget** shows the day, the task at hand and as many more tasks as it has room for. Ticking
+  and starting the timer work from there.
+- **Two tiles** for the quick settings: one adds a task, the other starts and stops the timer.
+- **Share** a text or a link from any app to Caliper to make a task of it.
+- AI apps work with Caliper on the computer, and what they do arrives with everything else. An AI app
+  on the phone cannot reach Caliper.
+
+If reminders come late, take Caliper out of the apps that the phone puts to sleep: on Samsung under
+**Settings > Battery > Background usage limits**.
+
 ## Backups and import
 
 **Settings > Data and backups** makes a backup, restores one and opens their folder. A backup is made

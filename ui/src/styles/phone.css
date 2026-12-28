@@ -135,3 +135,32 @@
 :root[data-phone] [data-block] {
   touch-action: pan-x pan-y;
 }
+
+/* What is drawn lower than a finger is wide answers above and below it too. */
+:root[data-phone] .tabs > button {
+  position: relative;
+}
+:root[data-phone] :is(.tabs > button, .button, .fold > button, .tag.press, .more.press)::after {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
+}
+:root[data-phone] .tag.press::after {
+  inset: -8px 0;
+}
+:root[data-phone] .more.press::after {
+  inset: -4px -12px -12px;
+}
+:root[data-phone] label .field {
+  height: 44px;
+}
+:root[data-phone] .note.new textarea {
+  min-height: 44px;
+}
+/* A struck-out title says enough: in the sun the rest still has to be read. */
+:root[data-phone] .done :is(.text, .time, .body) {
+  opacity: 1;
+}
+:root[data-phone] .done .title {
+  opacity: 0.7;
+}

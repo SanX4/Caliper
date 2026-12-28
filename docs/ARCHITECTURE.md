@@ -102,6 +102,9 @@ the rest.
 - An app made for Android 17 (`targetSdk` 37) has to ask the user for `ACCESS_LOCAL_NETWORK` before it
   may do this. With 36 Android gives it by itself.
 
+`scripts/android-release.ps1` makes the app for others. The key that signs it stays outside the
+repository: whoever has the app can only be given a version signed with the same one.
+
 `node scripts/link-check.mjs` connects the packaged Windows app and the phone's screens.
 
 ## AI apps

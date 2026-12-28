@@ -7,6 +7,16 @@ release may change how things work.
 
 ## [Unreleased]
 
+### Added
+
+- **Caliper for Android**, with every screen of the Windows app made for touch,
+  reminders that ring with the app closed, a timer in the notifications, a
+  widget, two tiles, and sharing to Caliper from any app.
+- **One list on the phone and the computer.** They talk to each other directly
+  and encrypted, with no server and no account. Connect a phone under
+  **Settings > Phone**. The computer opens a port only for that.
+- What an AI did on the computer shows on the phone, and can be undone there.
+
 ## [0.3.1] - 2026-12-25
 
 ### Added

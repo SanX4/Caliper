@@ -12,6 +12,7 @@
 <p align="center">
   <img alt="Written in Rust" src="https://img.shields.io/badge/written%20in-Rust-b7410e?style=flat-square&logo=rust">
   <img alt="Windows 10 and 11, 64-bit" src="https://img.shields.io/badge/Windows%2010%20%C2%B7%2011-x64-2f7bf5?style=flat-square">
+  <img alt="Android 10 and newer" src="https://img.shields.io/badge/Android-10%2B-2f7bf5?style=flat-square">
   <img alt="License: GPL-3.0-only" src="https://img.shields.io/badge/license-GPL--3.0--only-3a3a3a?style=flat-square">
   <img alt="Status: early release" src="https://img.shields.io/badge/status-early%20release-d69e2e?style=flat-square">
   <br>
@@ -21,7 +22,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/SanX4/Caliper/releases/latest"><b>⬇ Download for Windows</b></a> ·
+  <a href="https://github.com/SanX4/Caliper/releases/latest"><b>⬇ Download for Windows and Android</b></a> ·
   <a href="#features">Features</a> ·
   <a href="#everything-in-the-box">Everything in the box</a> ·
   <a href="#careful-with-your-tasks">Your tasks</a> ·
@@ -173,6 +174,12 @@
       Tray icon · reminders · global shortcuts · command palette · dark and light looks · less motion · daily backups · import from Super Productivity
     </td>
   </tr>
+  <tr>
+    <td width="33%" valign="top" colspan="3">
+      <h4>📱 On your phone</h4>
+      The same screens on Android, made for touch · the same tasks as on the computer, straight from one to the other and encrypted · reminders with the app closed · a widget · tiles in the quick settings · share from any app
+    </td>
+  </tr>
 </table>
 
 If you know [Super Productivity](https://github.com/super-productivity/super-productivity), you will feel at home: Caliper is modelled on it. See [License and credits](#license-and-credits).
@@ -198,24 +205,26 @@ The [guide](docs/GUIDE.md) covers typing tasks, planning, focus sessions, connec
 ## Download
 
 Get Caliper from the [latest release](https://github.com/SanX4/Caliper/releases/latest). It needs
-64-bit Windows 10 (version 1809) or 11.
+64-bit Windows 10 (version 1809) or 11, or a 64-bit ARM phone with Android 10 or newer.
 
 | File | What it is |
 |---|---|
 | `Caliper-<version>-windows-x64-setup.exe` | Installs for your user in a folder you choose, without administrator rights, in English or Persian. Adds a Start menu entry and an uninstaller, which asks whether to keep your tasks. They are in `%USERPROFILE%\.caliper`. |
 | `Caliper-<version>-windows-x64-portable.zip` | Unzip and run `caliper.exe`, also from a USB drive. While `portable.txt` is beside it, your tasks stay in the folder. |
+| `Caliper-<version>-android-arm64.apk` | The app for Android. Open it on the phone and allow the install. [How to connect it](docs/GUIDE.md#connect-a-phone) to the computer. |
 | `SHA256SUMS.txt` | Checksums of the files above. |
 
 What changed in each version is in the [changelog](CHANGELOG.md). To update, run the new setup over
 the old one: it closes Caliper by itself, and connected AI apps carry on.
 
 > [!NOTE]
-> The downloads are not code-signed, so Windows SmartScreen may warn the first time you run them
+> The downloads for Windows are not code-signed, so Windows SmartScreen may warn the first time you run them
 > ("More info", then "Run anyway"). To check a file against `SHA256SUMS.txt`, run
 > `Get-FileHash` on it in PowerShell.
 
 > [!IMPORTANT]
-> **This is an early release**, still before version 1.0. Caliper has been tried on Windows 11.
+> **This is an early release**, still before version 1.0. Caliper has been tried on Windows 11
+> and on one phone, a Galaxy S24+.
 > Please [report what breaks](https://github.com/SanX4/Caliper/issues).
 
 <a id="what-it-cannot-do-yet"></a>
@@ -260,6 +269,14 @@ To make the setup program, the portable zip and `SHA256SUMS.txt` in `target\dist
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File installer\package.ps1
+```
+
+For the Android app, with a JDK 17 or newer: the first script gets the Android SDK and NDK (1 GB) and
+accepts their licence, the second one builds the app and signs it with a key of yours.
+
+```powershell
+.\scripts\android-tools.ps1
+.\scripts\android-release.ps1
 ```
 
 Run the tests with `cargo test --workspace`. See [CONTRIBUTING.md](CONTRIBUTING.md).

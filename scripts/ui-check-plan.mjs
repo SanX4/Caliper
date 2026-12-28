@@ -188,7 +188,8 @@ try {
 
   // History
   await go('History', '.chart');
-  await until('the week has its hours', () => app.js(`[...document.querySelectorAll('.slot')].some((e) => /2h/.test(e.getAttribute('aria-label')))`));
+  // On a Monday the two hours of yesterday are in the week before.
+  await until('the week has its hours', () => app.js(`[...document.querySelectorAll('.slot')].some((e) => /${new Date().getDay() === 1 ? '50m' : '2h'}/.test(e.getAttribute('aria-label')))`));
   await app.hover('.slot:last-child');
   await until('a column says its number', () => app.js(`!!document.querySelector('.tip')`));
   await press('Year');

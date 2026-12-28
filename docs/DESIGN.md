@@ -62,7 +62,8 @@ The Android app shows the same screens. What differs is in `ui/src/styles/phone.
 - What a mouse shows by hovering, a finger shows by touching: the number of a column or a day in the
   charts stays until the next touch. A finger that rests on a day of a habit takes one away.
 - `node scripts/phone-check.mjs` and `phone-check-screens.mjs` check all this without a phone. The
-  second one goes through every screen and what the guide promises.
+  second one goes through every screen and what the guide promises. `phone-check-access.mjs` looks for
+  what is too small to hit or too pale to read, for buttons without a name and for large text cut off.
 
 ## Words
 

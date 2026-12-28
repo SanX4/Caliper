@@ -94,6 +94,7 @@ abstract class BuildCore @Inject constructor(private val exec: ExecOperations) :
 /** The screens, the same as in the Windows app. */
 abstract class BuildScreens @Inject constructor(private val exec: ExecOperations) : DefaultTask() {
     @get:Internal abstract val source: DirectoryProperty
+    @get:InputFiles abstract val licences: ConfigurableFileCollection
     @get:OutputDirectory abstract val assets: DirectoryProperty
 
     @TaskAction
@@ -103,6 +104,8 @@ abstract class BuildScreens @Inject constructor(private val exec: ExecOperations
             workingDir(source)
             commandLine("node", "node_modules/vite/bin/vite.js", "build", "--outDir", out.path, "--emptyOutDir", "--mode", "phone")
         }
+        // They have to come with every copy, and an app is one file.
+        licences.forEach { it.copyTo(assets.get().asFile.resolve("licences/${it.name}"), overwrite = true) }
     }
 }
 
@@ -141,6 +144,7 @@ androidComponents {
     }
     val screens = tasks.register<BuildScreens>("buildScreens") {
         source.set(root.resolve("ui"))
+        licences.from(root.resolve("LICENSE"), root.resolve("THIRD-PARTY-LICENSES.txt"))
         outputs.upToDateWhen { false }
     }
     val words = tasks.register<BuildWords>("buildWords") {

@@ -21,6 +21,10 @@
   reminder made on the computer rings on the phone only after that.
 - A timer that runs on the computer shows in the phone's app, but not in its notifications: nobody
   would tell the phone when it has stopped.
+- With the app open, the phone's web view and its pictures take 220 to 250 MB of memory; an empty page
+  takes as much. Half a minute after it is left, the app ends and takes none.
+- On Android, AI apps on the phone cannot reach Caliper, and there is no command line. The app cannot
+  notice that you are away from your work.
 - After a restart of the phone, reminders ring once it has been unlocked for the first time.
 - Files attached on the computer open only there.
 - Undo takes back steps of an AI from either device, but other steps only where they were made.
@@ -32,7 +36,9 @@
 ## Not tried yet
 
 - Windows 10, a computer with 60 pictures a second or a slow processor, and use by touch.
-- A screen reader.
+- A screen reader. On Android every button has a name for one, and texts stay whole at 130 % size.
+- Phones other than a Galaxy S24+ with Android 17. Some makers end apps in the background, which can
+  hold reminders back.
 - Waking from sleep with a reminder due, and a clock that is changed while Caliper runs.
 - Every AI app: Claude Code has been used for real. Claude Desktop, Cursor and Codex were checked
   only as far as their settings file.

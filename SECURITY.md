@@ -27,6 +27,7 @@ Only the latest release gets fixes.
 - A click on an attached file opens it only if it is a plain document, picture, sound or video. All
   other kinds are shown in their folder, because an AI may have attached them.
 - Your data is not encrypted. It is a SQLite file in your user profile, or in the portable folder.
+  On Android it is where no other app can read it, and Android does not copy it to the cloud.
 - Caliper itself does not go online, apart from talking to a phone of yours. Its window is drawn by Microsoft Edge WebView2, a part of
   Windows with its own updates.
 - Releases are not code-signed. Check downloads against `SHA256SUMS.txt` from the release.
