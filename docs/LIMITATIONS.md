@@ -43,6 +43,8 @@
 - A screen reader. On Android every button has a name for one, and texts stay whole at 130 % size.
 - Phones other than a Galaxy S24+ with Android 17. Some makers end apps in the background, which can
   hold reminders back.
+- Scanning the QR code with the camera of a phone. The rest of the connecting has been tried on one; the
+  code can also be typed.
 - Waking from sleep with a reminder due, and a clock that is changed while Caliper runs.
 - Every AI app: Claude Code has been used for real. Claude Desktop, Cursor and Codex were checked
   only as far as their settings file.

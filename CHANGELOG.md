@@ -7,7 +7,7 @@ release may change how things work.
 
 ## [Unreleased]
 
-## [0.4.0] - 2026-12-28
+## [0.4.0] - 2026-12-29
 
 ### Added
 
