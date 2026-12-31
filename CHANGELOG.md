@@ -7,6 +7,12 @@ release may change how things work.
 
 ## [Unreleased]
 
+### Fixed
+
+- A repeating task reminds the day before every time, not only the first, and a
+  reminder that is changed later counts for the ones to come.
+- A repeating task still reminds when the computer comes on after its time.
+
 ## [0.4.0] - 2026-12-29
 
 ### Added

@@ -100,7 +100,10 @@ pub fn check(cx: &Cx, tick: &mut Tick) -> Result<()> {
     };
 
     let mut rows = cx.db.prepare_cached(&format!(
-        "SELECT t.id, t.title, t.due_day, t.due_time, t.remind_min, t.updated_at FROM task t
+        "SELECT t.id, t.title, t.due_day, t.due_time, t.remind_min, t.updated_at,
+                t.updated_at = t.created_at AND EXISTS(
+                    SELECT 1 FROM repeat_cfg c WHERE c.id = t.repeat_id AND t.repeat_day > c.start_day)
+         FROM task t
          WHERE {LIVE} AND t.done_at IS NULL AND t.due_time IS NOT NULL
          AND t.remind_min IS NOT NULL AND t.due_day BETWEEN ?1 AND ?2
          ORDER BY t.due_day, t.due_time"
@@ -113,9 +116,10 @@ pub fn check(cx: &Cx, tick: &mut Tick) -> Result<()> {
             continue;
         };
         let at = NaiveDateTime::new(date, clock) - TimeDelta::minutes(r.get(4)?);
-        // A task that was given a time already past needs no reminder.
+        // A task that was given a time already past needs no reminder. The copy of
+        // a repeating one does: it was made late because the app was not there.
         let written = now - TimeDelta::milliseconds(cx.now.ms - r.get::<_, i64>(5)?);
-        if see(at) && at > from && at >= written - TimeDelta::minutes(1) {
+        if see(at) && at > from && (r.get(6)? || at >= written - TimeDelta::minutes(1)) {
             tick.notices.push(Notice::Task { id: r.get(0)?, title: r.get(1)?, due: format!("{day}T{time}") });
         }
     }

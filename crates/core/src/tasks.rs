@@ -359,6 +359,8 @@ fn change(cx: &Cx, id: &str, t: &TaskInput) -> Result<()> {
             Some(r) => repeat::attach(cx, id, r)?,
             None => repeat::detach(cx, id)?,
         }
+    } else if t.remind_min.is_some() || t.due.is_some() {
+        repeat::follow(cx, id, t.remind_min.is_some())?;
     }
     if let Some(done) = t.done {
         set_done(cx, id, done)?;

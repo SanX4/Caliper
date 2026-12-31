@@ -4,7 +4,7 @@ use crate::calendar::weekday;
 use crate::cx::*;
 use crate::quick_add::{self, Repeat};
 use crate::recurrence::{Cycle, MonthlyAnchor, Schedule};
-use chrono::{Days, NaiveDate};
+use chrono::{Days, NaiveDate, NaiveTime, TimeDelta};
 use rusqlite::OptionalExtension;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -449,7 +449,7 @@ pub fn deleted(cx: &Cx, task: &str) -> Result<()> {
     Ok(())
 }
 
-/// Creates what falls due by today. Run at start and when the day changes.
+/// Creates what falls due by today, or has to remind of itself by then. Run at start and when the day changes.
 pub fn create_due(cx: &Cx) -> Result<()> {
     let ids: Vec<String> = cx.column("SELECT id FROM repeat_cfg WHERE deleted_at IS NULL", &[])?;
     for id in ids {
@@ -467,7 +467,34 @@ fn create_if_due(cx: &Cx, c: &Config) -> Result<()> {
         }
         cx.run("UPDATE repeat_cfg SET paused = 0, resume_day = NULL WHERE id = ?1", &[&c.id])?;
     }
-    let Some(day) = c.schedule.newest_due(cx.today) else { return Ok(()) };
+    let ahead = days_ahead(cx, &c.template);
+    if ahead > 0 && c.fall_behind == FallBehind::Latest {
+        // Today's copy was made before its day, and left the older ones alone.
+        let newest: Option<String> =
+            cx.one("SELECT max(repeat_day) FROM task WHERE repeat_id = ?1 AND repeat_day <= ?2", &[&c.id, &day_text(cx.today)])?;
+        clear_older(cx, c, newest)?;
+    }
+    // Day by day, or days without the app would leave out the copy for today.
+    let mut schedule = c.schedule.clone();
+    for days in 0..=ahead {
+        let Some(day) = schedule.newest_due(cx.today + Days::new(days)) else { continue };
+        create(cx, c, day)?;
+        schedule.last_created = Some(day);
+    }
+    Ok(())
+}
+
+/// How many days before its own a copy has to be there, so that it can remind
+/// in time.
+fn days_ahead(cx: &Cx, t: &Template) -> u64 {
+    let time = t.due_time.as_deref().and_then(|t| NaiveTime::parse_from_str(t, "%H:%M").ok());
+    let (Some(time), Some(remind)) = (time, t.remind_min) else { return 0 };
+    let due = NaiveDate::default().and_time(time);
+    let at = logical_day(due - TimeDelta::minutes(remind), cx.settings);
+    (due.date() - at).num_days().max(0) as u64
+}
+
+fn create(cx: &Cx, c: &Config, day: NaiveDate) -> Result<()> {
     let open: bool = cx.one(
         "SELECT EXISTS(SELECT 1 FROM task WHERE repeat_id = ?1 AND done_at IS NULL
          AND deleted_at IS NULL AND archived_at IS NULL)",
@@ -480,19 +507,42 @@ fn create_if_due(cx: &Cx, c: &Config) -> Result<()> {
     if c.schedule.skipped.contains(&day) {
         return Ok(());
     }
-    if c.fall_behind == FallBehind::Latest {
-        // Untouched since it was created, so nothing is lost with it.
-        cx.run(
-            "UPDATE task SET deleted_at = ?2 WHERE done_at IS NULL AND deleted_at IS NULL
-             AND ?1 IN (repeat_id, (SELECT p.repeat_id FROM task p WHERE p.id = task.parent_id))
-             AND NOT EXISTS(
-               SELECT 1 FROM task f WHERE coalesce(task.parent_id, task.id) IN (f.id, f.parent_id)
-               AND (f.updated_at != f.created_at OR f.done_at IS NOT NULL
-                    OR EXISTS(SELECT 1 FROM time_spent s WHERE s.task_id = f.id)))",
-            &[&c.id, &cx.now.ms],
-        )?;
+    if c.fall_behind == FallBehind::Latest && day <= cx.today {
+        clear_older(cx, c, Some(day_text(day)))?;
     }
     spawn(cx, c, day)
+}
+
+/// Copies from before this day go, where nobody touched them since they were
+/// created: nothing is lost with them.
+fn clear_older(cx: &Cx, c: &Config, day: Option<String>) -> Result<()> {
+    cx.run(
+        "UPDATE task SET deleted_at = ?2 WHERE done_at IS NULL AND deleted_at IS NULL
+         AND EXISTS(SELECT 1 FROM task r WHERE r.id = coalesce(task.parent_id, task.id)
+                    AND r.repeat_id = ?1 AND r.repeat_day < ?3)
+         AND NOT EXISTS(
+           SELECT 1 FROM task f WHERE coalesce(task.parent_id, task.id) IN (f.id, f.parent_id)
+           AND (f.updated_at != f.created_at OR f.done_at IS NOT NULL
+                OR EXISTS(SELECT 1 FROM time_spent s WHERE s.task_id = f.id)))",
+        &[&c.id, &cx.now.ms, &day],
+    )?;
+    Ok(())
+}
+
+/// A copy was given another reminder, or a time where there was none: the later
+/// ones get it too. Everything else belongs to the copy alone.
+pub fn follow(cx: &Cx, task: &str, reminder: bool) -> Result<()> {
+    let Some(mut c) = config_of(cx, task)? else { return Ok(()) };
+    let now = snapshot(cx, task)?;
+    let first_time = c.template.due_time.is_none() && now.due_time.is_some();
+    if first_time {
+        c.template.due_time = now.due_time;
+    }
+    if first_time || reminder && c.template.due_time.is_some() {
+        c.template.remind_min = now.remind_min;
+        cx.run("UPDATE repeat_cfg SET template = ?2 WHERE id = ?1", &[&c.id, &json!(c.template).to_string()])?;
+    }
+    Ok(())
 }
 
 /// Every device makes the copy of a day by itself, and it has to be the same one.

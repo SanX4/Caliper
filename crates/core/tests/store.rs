@@ -586,6 +586,84 @@ fn tasks_remind_of_themselves_once() {
     assert_eq!(reminded(&mut app), ["Leave", "Call Sam"]);
 }
 
+/// When reminders come, for an app that is on at these hours of every day.
+fn rings(app: &mut App, from: &str, to: &str, hours: &[u32]) -> Vec<String> {
+    let mut out = vec![];
+    let mut day: chrono::NaiveDate = from.parse().unwrap();
+    while day < to.parse().unwrap() {
+        for h in hours {
+            app.at(&format!("{day}T{h:02}:00:00"));
+            app.store.new_day().unwrap();
+            out.extend(reminded(app).iter().map(|title| format!("{title} {day} {h}")));
+        }
+        day = day + chrono::Days::new(1);
+    }
+    out
+}
+
+#[test]
+fn repeating_tasks_remind_the_day_before() {
+    let day_before = |id: &str| json!({ "tasks": [{ "id": id, "remind_min": 1440 }] });
+    let yearly = |id: &str| json!({ "tasks": [{ "id": id, "repeat": { "cycle": "yearly" } }] });
+    let every_year = ["Ali 2026-08-05 10", "Ali 2027-08-05 10", "Ali 2028-08-05 10"];
+    // Whatever comes first, the reminder or the repetition.
+    for first in [true, false] {
+        let mut app = App::new();
+        app.user("set_settings", json!({ "calendar": "gregorian" }));
+        let id = app.add("Ali @2026-08-06 10:00");
+        let steps = [day_before(&id), yearly(&id)];
+        for i in if first { [0, 1] } else { [1, 0] } {
+            app.user("update_tasks", steps[i].clone());
+        }
+        assert_eq!(rings(&mut app, "2026-03-04", "2029-03-01", &[0, 9, 10, 11]), every_year);
+    }
+
+    // A time given later is for the later ones too.
+    let mut app = App::new();
+    app.user("set_settings", json!({ "calendar": "gregorian" }));
+    let id = app.add("Ali @every year aug 6");
+    app.user("update_tasks", json!({ "tasks": [{ "id": id, "due": "2026-08-06T10:00" }] }));
+    app.user("update_tasks", day_before(&id));
+    assert_eq!(rings(&mut app, "2026-03-04", "2029-03-01", &[0, 9, 10, 11]), every_year);
+    // Another time for one of them is for that one.
+    let open = app.user("search_tasks", json!({ "query": "ali", "due_from": "2028-08-01" }))["tasks"][0]["id"].clone();
+    app.user("update_tasks", json!({ "tasks": [{ "id": open, "due": "2028-08-06T12:00" }] }));
+    assert_eq!(rings(&mut app, "2029-03-01", "2029-09-01", &[0, 9, 10, 11]), ["Ali 2029-08-05 10"]);
+}
+
+#[test]
+fn copies_made_early_leave_those_of_today() {
+    for (behind, open) in [("latest", 1), ("keep", 5)] {
+        let mut app = App::new();
+        let id = app.add("Pills @today 10:00");
+        app.user("update_tasks", json!({ "tasks": [{ "id": id, "remind_min": 1440 }] }));
+        app.user("update_tasks", json!({ "tasks": [{ "id": id, "repeat": { "cycle": "daily", "fall_behind": behind } }] }));
+        // The first one was touched, so it stays.
+        app.user("update_tasks", json!({ "tasks": [{ "id": id, "done": true }] }));
+        let seen = rings(&mut app, "2026-03-05", "2026-03-10", &[0, 10]);
+        assert_eq!(seen.len(), 5, "{seen:?}");
+        assert_eq!(app.today(), ["Pills"], "{behind}");
+        let all = app.user("search_tasks", json!({ "query": "pills", "status": "open" }))["tasks"].as_array().unwrap().len();
+        assert_eq!(all, open + 1, "{behind}: up to today, and tomorrow's");
+    }
+    // After days without the app there is one for today, not only for tomorrow.
+    let mut app = App::new();
+    let id = app.add("Pills @today 10:00");
+    app.user("update_tasks", json!({ "tasks": [{ "id": id, "remind_min": 1440, "repeat": "every day" }] }));
+    app.at("2026-03-09T08:00:00");
+    app.store.new_day().unwrap();
+    assert_eq!(app.today(), ["Pills"]);
+}
+
+#[test]
+fn a_copy_reminds_when_the_computer_comes_on_late() {
+    let mut app = App::new();
+    app.user("set_settings", json!({ "calendar": "gregorian" }));
+    app.add("Ali @every year aug 6 10:00");
+    // Off overnight, and on at eleven.
+    assert_eq!(rings(&mut app, "2026-08-01", "2027-09-01", &[11, 20]), ["Ali 2026-08-06 11", "Ali 2027-08-06 11"]);
+}
+
 #[test]
 fn no_reminders_nobody_needs() {
     let mut app = App::new();
