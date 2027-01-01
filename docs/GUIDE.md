@@ -167,11 +167,24 @@ by itself on each day you change something.
 undone. Not brought in: links to issues, attachments that are commands, sections outside projects,
 some filters of boards, and focus sessions.
 
+## Updates
+
+Once a day Caliper looks on GitHub for a new version, gets it and checks its signature. Then
+**Update to ...** shows above **Search** in the sidebar, or on the phone behind **More**.
+
+- **On Windows** a click restarts Caliper with the new version, and the timer goes on with the same
+  task. If you do nothing, it goes in place the next time Windows starts Caliper.
+- **On Android** a tap hands it to Android, which asks you the first time and closes Caliper for it.
+- **Settings > Updates** has a button to look now, and a switch to stop looking every day.
+
+This works for the setup, the portable copy and the app for Android, not for a copy built from the
+source.
+
 ## Closing, updating, removing
 
 - Closing the window leaves Caliper next to the clock, for reminders and the timer. Right-click its
   icon there to quit.
-- To update, run the new setup. The folder used before is filled in, and Caliper is closed for you. A
+- To update by hand, run the new setup. The folder used before is filled in, and Caliper is closed for you. A
   portable copy is updated by quitting it and unzipping the new version over its folder.
 - Remove Caliper in **Windows Settings > Apps > Installed apps**. It asks whether to keep your tasks.
 

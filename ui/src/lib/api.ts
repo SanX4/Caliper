@@ -199,6 +199,7 @@ export interface Settings {
   reduce_motion: boolean;
   low_memory: boolean;
   sidebar_open: boolean;
+  auto_update: boolean;
   widget: boolean;
   day_start_hour: number;
   remind_at_start: boolean;

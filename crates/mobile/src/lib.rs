@@ -8,6 +8,7 @@ use caliper_protocol::product::DATABASE;
 use caliper_protocol::{Actor, ApiError};
 use caliper_shell::notes::{request, Request};
 use caliper_shell::words::word;
+use caliper_shell::updates::{newer, Kind, LARGEST, LIST, RELEASES};
 use caliper_shell::{arrival, files};
 use caliper_sync::{Host, Link, News, Options};
 use jni::objects::{GlobalRef, JClass, JObject, JString, JValue};
@@ -87,8 +88,25 @@ fn call_link(link: &Arc<Link>, method: &str, params: &str) -> Option<Result<Valu
     Some(Ok(Value::Null))
 }
 
+/// What a list of a release has for this phone: Updates.kt does the rest.
+fn newer_version(params: &str) -> Result<Value, ApiError> {
+    let params: Value = serde_json::from_str(params).map_err(|e| ApiError::new("invalid", e.to_string()))?;
+    let text = |key: &str| params[key].as_str().unwrap_or_default();
+    let offer = newer(text("list"), Kind::Phone, text("now"));
+    Ok(json!({
+        "releases": RELEASES, "list": format!("latest/download/{LIST}"), "largest": LARGEST,
+        "offer": offer.map(|o| json!({
+            "version": o.version, "path": o.path(), "file": o.file,
+            "sha256": o.sha256.iter().map(|b| format!("{b:02x}")).collect::<String>(),
+        })),
+    }))
+}
+
 /// The answer and, if something has changed, what to tell the screens.
 pub fn call(method: &str, params: &str) -> Result<(Value, Option<Value>), ApiError> {
+    if method == "newer_version" {
+        return newer_version(params).map(|value| (value, None));
+    }
     if let Some(answer) = LINK.get().and_then(|link| call_link(link, method, params)) {
         return answer.map(|value| (value, None));
     }
@@ -209,6 +227,16 @@ mod tests {
 
     fn ask(method: &str, params: Value) -> Value {
         call(method, &params.to_string()).unwrap_or_else(|e| panic!("{method}: {}", e.message)).0
+    }
+
+    #[test]
+    fn a_release_is_read_for_the_phone() {
+        let list = format!("{}  Caliper-0.5.0-android-arm64.apk\n", "0f".repeat(32));
+        let offer = |now: &str| ask("newer_version", json!({ "list": list, "now": now }))["offer"].clone();
+        assert_eq!(offer("0.4.0")["path"], "download/v0.5.0/Caliper-0.5.0-android-arm64.apk");
+        assert_eq!(offer("0.4.0")["sha256"], "0f".repeat(32));
+        assert!(offer("0.5.0").is_null());
+        assert_eq!(ask("newer_version", json!({}))["list"], "latest/download/SHA256SUMS.txt");
     }
 
     #[test]

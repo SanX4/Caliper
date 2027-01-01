@@ -5,7 +5,8 @@
 - No connections to GitHub, Jira, CalDAV or other services, and no plugins.
 - Only AI apps that run on this computer can connect, and only those that speak MCP or can run a
   command. The web versions of ChatGPT and Claude cannot.
-- Caliper does not look for updates. Install new versions by hand.
+- Android asks before the first update of Caliper from inside the app. From Android 12 on, later ones
+  can go in place without a question, while the app is closed.
 - With the window open, WebView2 reserves about 170 MB of memory, most of it for the graphics card. A
   low-memory mode in the settings lowers that to about 100 MB, with slower drawing.
 - A crash can lose up to a minute of running time.

@@ -7,7 +7,9 @@ plugins {
 
 val root = rootDir.parentFile
 val product = JsonSlurper().parse(root.resolve("src-tauri/tauri.conf.json")) as Map<*, *>
-val number = (product["version"] as String).split(".").map(String::toInt)
+// Another one for a trial of updates: -PtrialVersion=9.0.0
+val version = findProperty("trialVersion") as String? ?: product["version"] as String
+val number = version.split(".").map(String::toInt)
 val oldest = 29
 
 android {
@@ -20,10 +22,12 @@ android {
         applicationId = "app.caliper.android"
         minSdk = oldest
         targetSdk = 36
-        versionName = product["version"] as String
+        versionName = version
         versionCode = number[0] * 10000 + number[1] * 100 + number[2]
         resValue("string", "app_name", product["productName"] as String)
         buildConfigField("boolean", "TRIAL", "false")
+        // Nothing: where the core says.
+        buildConfigField("String", "RELEASES", "\"\"")
         ndk { abiFilters += "arm64-v8a" }
     }
     buildFeatures {
@@ -43,6 +47,7 @@ android {
             applicationIdSuffix = ".trial"
             resValue("string", "app_name", "${product["productName"]} trial")
             buildConfigField("boolean", "TRIAL", "true")
+            buildConfigField("String", "RELEASES", "\"http://127.0.0.1:47399\"")
             signingConfig = signingConfigs.getByName("debug")
         }
     }

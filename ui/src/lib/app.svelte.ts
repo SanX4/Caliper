@@ -45,7 +45,7 @@ const MINUTE = 60000;
 class App {
   settings = $state.raw<Settings>({
     language: 'en', theme: 'system', calendar: 'gregorian', day_first: true, week_start: 1,
-    reduce_motion: false, low_memory: false, sidebar_open: true, widget: false, day_start_hour: 0, remind_at_start: true,
+    reduce_motion: false, low_memory: false, sidebar_open: true, auto_update: true, widget: false, day_start_hour: 0, remind_at_start: true,
     idle_min: 5, break_after_min: 60, still_busy_min: 120, focus_min: 25, break_min: 5, long_break_min: 15, shortcut_show: null, shortcut_add: null,
   });
   route = $state.raw<Route>({ view: 'today' });

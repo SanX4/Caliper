@@ -30,6 +30,8 @@ Only the latest release gets fixes.
   other kinds are shown in their folder, because an AI may have attached them.
 - Your data is not encrypted. It is a SQLite file in your user profile, or in the portable folder.
   On Android it is where no other app can read it, and Android does not copy it to the cloud.
-- Caliper itself does not go online, apart from talking to a phone of yours. Its window is drawn by Microsoft Edge WebView2, a part of
+- Caliper itself goes online only to talk to a phone of yours and to look for a new version on GitHub,
+  once a day unless you switch that off. On Windows it takes one only with the signature of the key
+  that also signs the Android app; Android checks that by itself. Its window is drawn by Microsoft Edge WebView2, a part of
   Windows with its own updates.
-- Releases are not code-signed. Check downloads against `SHA256SUMS.txt` from the release.
+- The programs for Windows are not code-signed. Check downloads against `SHA256SUMS.txt` from the release.

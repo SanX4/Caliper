@@ -5,4 +5,5 @@ pub mod arrival;
 pub mod files;
 pub mod glance;
 pub mod notes;
+pub mod updates;
 pub mod words;

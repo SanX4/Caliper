@@ -3,6 +3,7 @@
 use crate::idle::{self, Idle};
 use crate::notify::Notifier;
 use crate::system::{self, Shortcuts};
+use crate::update::{self, Updates};
 use crate::widget::{self, View};
 use crate::{clients, setup, tray, window};
 use caliper_core::settings::{Language, Theme};
@@ -41,8 +42,16 @@ pub struct Service {
     in_tray: Mutex<Option<String>>,
     /// The phones that have the same data.
     link: OnceLock<Arc<Link>>,
+    updates: Updates,
     started: Instant,
 }
+
+/// When the last look for a new version came through.
+const LOOKED: &str = "update_looked";
+/// The version that was last put in place, or should have been.
+const TRIED: &str = "update_tried";
+/// The task that was being worked on meanwhile.
+const WORKED: &str = "update_worked";
 
 /// In the order the shortcuts are registered in.
 const SHORTCUTS: [&str; 2] = ["shortcut_show", "shortcut_add"];
@@ -57,7 +66,8 @@ fn windows_speaks_persian() -> bool {
 }
 
 impl Service {
-    pub fn start(app: AppHandle, data_dir: &Path) -> Result<Arc<Self>, ApiError> {
+    /// `hidden`: Windows has started the app, and nobody waits for a window.
+    pub fn start(app: AppHandle, data_dir: &Path, hidden: bool) -> Result<Arc<Self>, ApiError> {
         let mut store = Store::open(&data_dir.join(DATABASE), system_clock())?;
         if store.is_new() && windows_speaks_persian() {
             let settings = json!({ "language": "fa", "calendar": "jalali", "week_start": 6 });
@@ -83,9 +93,11 @@ impl Service {
             idle: Mutex::default(),
             in_tray: Mutex::new(None),
             link: OnceLock::new(),
+            updates: Updates::new(data_dir),
             started: Instant::now(),
         });
         service.set_shortcuts();
+        service.go_on(hidden);
         let name = std::env::var("COMPUTERNAME").unwrap_or_else(|_| "Windows".into());
         // Listening for others makes the firewall ask whoever is at the keyboard.
         let local = window::testing() && std::env::var_os(TEST_NETWORK_ENV).is_none();
@@ -135,6 +147,7 @@ impl Service {
         let next_day = Duration::from_millis(store.ms_to_next_day().max(0) as u64 + 500);
         drop(store);
         self.back_up_daily();
+        self.look_daily();
         if new_day {
             let _ = self.app.emit("changed", json!({ "by_kind": "system" }));
         }
@@ -160,6 +173,67 @@ impl Service {
         if let Err(e) = lock(&self.store).back_up_daily() {
             eprintln!("no backup today: {}", ApiError::from(e).message);
         }
+    }
+
+    fn look_daily(self: &Arc<Self>) {
+        // A check has no day to wait, but is told when it may expect it.
+        if self.started.elapsed() < BACKUP_AFTER && !window::testing() {
+            return;
+        }
+        let looked = self.recall(LOOKED).and_then(|at| at.as_i64());
+        if lock(&self.store).settings().auto_update && self.updates.is_due(looked) {
+            self.look_for_update();
+        }
+    }
+
+    fn look_for_update(self: &Arc<Self>) {
+        let service = self.clone();
+        std::thread::spawn(move || {
+            if service.updates.look(&|| service.tell_of_update()) {
+                service.remember(LOOKED, &json!(update::now_ms()));
+                service.tell_of_update();
+            }
+        });
+    }
+
+    fn update_state(&self) -> Value {
+        let mut state = self.updates.state();
+        state["looked_ms"] = json!(self.recall(LOOKED));
+        state
+    }
+
+    fn tell_of_update(&self) {
+        let _ = self.app.emit("update", self.update_state());
+    }
+
+    /// After an update: with the same task as before. Then sees whether the new
+    /// version is what runs now, or one still waits. If nobody looks, that goes in
+    /// place: once for each version, or a bad one would come up for ever.
+    fn go_on(self: &Arc<Self>, hidden: bool) {
+        if let Some(task) = self.recall(WORKED).filter(Value::is_string) {
+            let _ = lock(&self.store).call("timer", json!({ "action": "start", "task": task }), &Actor::system(), None);
+            self.remember(WORKED, &Value::Null);
+        }
+        let service = self.clone();
+        std::thread::spawn(move || {
+            let tried = service.recall(TRIED);
+            service.updates.recall(tried.as_ref().and_then(Value::as_str));
+            service.tell_of_update();
+            let new = service.updates.version().map(Value::from);
+            if hidden && service.updates.is_ready() && new != tried && lock(&service.store).settings().auto_update {
+                let _ = service.install(true);
+            }
+        });
+    }
+
+    fn install(&self, hidden: bool) -> Result<Value, ApiError> {
+        let version = self.updates.version().filter(|_| self.updates.is_ready());
+        let version = version.ok_or_else(|| ApiError::new("not_found", "There is no new version here."))?;
+        let timer = lock(&self.store).call("timer", json!({}), &Actor::system(), None).map(|r| r.value).unwrap_or_default();
+        self.remember(WORKED, if timer["running"] == true && timer["elsewhere"] != true { &timer["task_id"] } else { &Value::Null });
+        self.remember(TRIED, &json!(version));
+        update::hand_over(&self.data_dir, hidden).map_err(|e| ApiError::new("write", e.to_string()))?;
+        Ok(Value::Null)
     }
 
     fn look_for_idle(self: &Arc<Self>, limit_ms: i64, language: Language) -> Duration {
@@ -191,7 +265,7 @@ impl Service {
     }
 
     pub fn handle(
-        &self,
+        self: &Arc<Self>,
         method: &str,
         params: Value,
         actor: &Actor,
@@ -242,6 +316,12 @@ impl Service {
                 return Ok(json!({ "path": system::ask_for_backup(&self.app) }));
             }
             "import_file" if actor.kind == ActorKind::User => return self.import(&params),
+            "update_state" => return Ok(self.update_state()),
+            "update_look" if actor.kind == ActorKind::User => {
+                self.look_for_update();
+                return Ok(self.update_state());
+            }
+            "update_install" if actor.kind == ActorKind::User => return self.install(false),
             _ => {}
         }
         let shortcuts = method == "restore_backup"
@@ -265,7 +345,7 @@ impl Service {
         Ok(reply.value)
     }
 
-    fn import(&self, params: &Value) -> Result<Value, ApiError> {
+    fn import(self: &Arc<Self>, params: &Value) -> Result<Value, ApiError> {
         let (method, params) = files::import(Path::new(params["path"].as_str().unwrap_or_default()))?;
         self.handle(method, params, &Actor::user(), None)
     }

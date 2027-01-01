@@ -55,6 +55,7 @@ pub fn look(store: &mut Store, params: Value) -> Result<Value, ApiError> {
         // Whether anything would ever ring or be shown.
         "speaks": tick.next_ms.is_some() || timer["running"] == true || focus["active"] == true,
         "new_day": new_day,
+        "auto_update": settings.auto_update,
         "widget": widget(store, language, &settings, &timer, &focus),
         "words": {
             "reminders": say("settings.reminders"), "timer": say("notify.timer"),

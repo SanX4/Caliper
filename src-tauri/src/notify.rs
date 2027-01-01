@@ -58,7 +58,7 @@ fn xml(t: &Note, language: Language) -> String {
 }
 
 /// What a click asks for, as a request to the service.
-fn act(service: &Service, arguments: &str) {
+fn act(service: &std::sync::Arc<Service>, arguments: &str) {
     let call = |method: &str, params: Value| {
         let _ = service.handle(method, params, &Actor::user(), None);
     };

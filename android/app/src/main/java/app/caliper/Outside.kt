@@ -73,6 +73,7 @@ object Outside {
         tile = face
         name(context, seen.getJSONObject("words"))
         Sync.plan(context, seen.getBoolean("away"))
+        Updates.plan(context, seen.getBoolean("auto_update"))
     }
 
     /** The one alarm there is: for whatever comes next. */

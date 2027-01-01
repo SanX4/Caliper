@@ -31,5 +31,8 @@ pub const DATA_DIR_ENV: &str = concat!(env_prefix!(), "_DATA_DIR");
 pub const TEST_WINDOW_ENV: &str = concat!(env_prefix!(), "_TEST_WINDOW");
 /// With that one: a real phone may connect all the same.
 pub const TEST_NETWORK_ENV: &str = concat!(env_prefix!(), "_TEST_NETWORK");
+/// With the first one: where releases are, on this computer. Whose signature counts
+/// is then in `release-key.bin` in the data directory.
+pub const TEST_UPDATES_ENV: &str = concat!(env_prefix!(), "_TEST_UPDATES");
 /// For the test scripts: seconds a closed window stays ready.
 pub const WARM_SECS_ENV: &str = concat!(env_prefix!(), "_WARM_SECS");

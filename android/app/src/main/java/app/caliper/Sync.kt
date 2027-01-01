@@ -46,7 +46,7 @@ class Sync : JobService() {
             val jobs = context.getSystemService(JobScheduler::class.java)
             val planned = jobs.getPendingJob(HOURLY) != null
             if (on == planned) return
-            if (!on) return jobs.cancelAll()
+            if (!on) return listOf(HOURLY, SOON).forEach(jobs::cancel)
             jobs.schedule(of(context, HOURLY).setPeriodic(HOUR).setRequiresBatteryNotLow(true).setPersisted(true).build())
         }
 

@@ -5,6 +5,7 @@
   import { clockTime, languageName, num, productName, productVersion, t, weekdayNames, type Key } from '../lib/i18n.svelte';
   import Backups from './Backups.svelte';
   import Phones from './Phones.svelte';
+  import Updates from './Updates.svelte';
   import Ringing from './Ringing.svelte';
   import Icon from './Icon.svelte';
   import Menu from './Menu.svelte';
@@ -150,6 +151,7 @@
     {/each}
   </section>{/if}
 
+  <Updates />
   <section>
     <h2>{t('about')}</h2>
     <div class="row">

@@ -5,6 +5,7 @@
   import type { Folder, Item } from '../lib/api';
   import { flow } from '../lib/flow.svelte';
   import { locale, num, t } from '../lib/i18n.svelte';
+  import { updates } from '../lib/update.svelte';
   import Icon, { type IconName } from './Icon.svelte';
   import Menu, { type MenuItem } from './Menu.svelte';
 
@@ -137,6 +138,13 @@
     {/if}
   </div>
 
+  {#if updates.ready}
+    <div class="new-version">
+      <button type="button" class="link" disabled={updates.leaving} onclick={() => updates.install()}>
+        <span class="icon"><Icon name="download" /></span><span class="cut">{t('update.to', { version: updates.ready })}</span>
+      </button>
+    </div>
+  {/if}
   <div class="bottom">
     <button type="button" class="link search" title="Ctrl+K" onclick={() => (app.palette = true)}>
       <span class="icon"><Icon name="search" /></span><span class="cut">{t('search')}</span>
@@ -333,6 +341,25 @@
     .bottom .icon {
       margin-inline-end: var(--space-2);
     }
+  }
+  .new-version {
+    padding: 0 var(--space-2) var(--space-2);
+  }
+  .new-version .link {
+    border: 1px solid var(--divider);
+    color: var(--text-strong);
+    transition:
+      background-color var(--smooth) var(--ease),
+      opacity var(--enter) var(--ease),
+      translate var(--time-slide) var(--spring-slide),
+      scale var(--time-press) var(--spring-press);
+    @starting-style {
+      opacity: 0;
+      translate: 0 var(--space-3);
+    }
+  }
+  .new-version .icon {
+    color: var(--brand-text);
   }
   .bottom {
     padding: var(--space-2);

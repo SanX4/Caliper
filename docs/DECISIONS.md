@@ -65,3 +65,9 @@ this way.
 ## 16. The newest value of each field stays
 Comparing whole tasks would lose a new title to a new date. Time that was worked is added up instead,
 as both have worked it. A repeating task has the same id on both, so a day has it once.
+
+## 17. Caliper looks for new versions of itself
+Those who never look at GitHub would stay with old faults. It is on from the start and has a switch,
+because it is the one thing the app goes online for by itself. It asks for a file of the latest
+release and sends nothing but its own version. A signature is needed as well as the sums, so that who
+gets into the GitHub account still cannot put a program on everybody's computer.

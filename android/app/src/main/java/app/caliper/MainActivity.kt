@@ -189,7 +189,8 @@ class MainActivity : ComponentActivity(), Page.Shell {
         return "null"
     }
 
-    override val own = setOf("open_path", "take_target", "choose_backup", "copy_backup", "export_worklog", "phone_state", "phone_settings")
+    override val own = setOf("open_path", "take_target", "choose_backup", "copy_backup", "export_worklog", "phone_state", "phone_settings",
+        "update_state", "update_look", "update_install")
 
     override fun method(name: String, params: JSONObject, answer: Page.Answered) = when (name) {
         "take_target" -> answer.with(target ?: "null", null).also { target = null }
@@ -198,6 +199,8 @@ class MainActivity : ComponentActivity(), Page.Shell {
         "export_worklog" -> files.exportWorklog(params, answer)
         "phone_state" -> answer.with(state().toString(), null)
         "phone_settings" -> openSettings(params.optString("of")).also { answer.with("null", null) }
+        "update_state", "update_look", "update_install" ->
+            Updates.method(applicationContext, name) { value, error -> runOnUiThread { answer.with(value, error) } }
         else -> openPath(params.getString("path")).let { answer.with("null", it) }
     }
 

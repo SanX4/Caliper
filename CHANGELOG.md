@@ -7,6 +7,12 @@ release may change how things work.
 
 ## [Unreleased]
 
+### Added
+
+- **Caliper updates itself**, on Windows and on Android. Once a day it looks on GitHub for a new
+  version, gets it and checks it. One click puts it in place; on Windows it also happens by itself
+  when Caliper starts with Windows. **Settings > Updates** has a switch for it.
+
 ### Fixed
 
 - A repeating task reminds the day before every time, not only the first, and a

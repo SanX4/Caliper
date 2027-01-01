@@ -1,6 +1,6 @@
 //! What the installer asks of the programs, and starting with Windows.
 
-use crate::{notify, registry, window};
+use crate::{notify, registry, update, window};
 use caliper_protocol::pipe::Client;
 use caliper_protocol::product::{CLI, DATABASE, ID, NAME};
 use caliper_protocol::Actor;
@@ -130,6 +130,7 @@ fn remove_data(dir: &Path) {
         }
         std::thread::sleep(Duration::from_millis(200));
     }
+    let _ = std::fs::remove_dir_all(dir.join(update::FOLDER));
     for (file, _) in caliper_core::backup::list(&dir.join(caliper_core::backup::FOLDER)) {
         let _ = std::fs::remove_file(file);
     }

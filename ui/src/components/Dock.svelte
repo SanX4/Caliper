@@ -4,6 +4,7 @@
   import { app } from '../lib/app.svelte';
   import { t } from '../lib/i18n.svelte';
   import { still } from '../lib/motion';
+  import { updates } from '../lib/update.svelte';
   import Icon from './Icon.svelte';
 
   const HERE = ['today', 'calendar', 'habits'] as const;
@@ -33,7 +34,7 @@
   <button type="button" class="new" aria-label={t('add.label')} onclick={() => (app.adding = true)}><span><Icon name="plus" size={28} /></span></button>
   {@render screen('habits')}
   <button type="button" class="link" aria-current={at === 4 ? 'page' : undefined} aria-haspopup="dialog" onclick={() => (app.more = true)}>
-    <span><Icon name="sidebar" size={24} /></span>{t('task.more')}
+    <span class={{ news: updates.ready }}><Icon name="sidebar" size={24} /></span>{t('task.more')}
   </button>
 </nav>
 
@@ -107,6 +108,24 @@
     width: 56px;
     border-radius: 16px;
     background: var(--nav-here);
+  }
+  /* A new version of the app waits there. */
+  .news {
+    position: relative;
+  }
+  .news::after {
+    content: '';
+    position: absolute;
+    inset-block-start: 5px;
+    inset-inline-end: -4px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--brand);
+    transition: scale var(--time-slide) var(--spring-slide);
+    @starting-style {
+      scale: 0;
+    }
   }
   .new span {
     width: 52px;

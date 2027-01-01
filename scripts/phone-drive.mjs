@@ -29,6 +29,8 @@ const HOST = `(() => {
     copy_backup: () => ({ path: 'copy.db' }), export_worklog: () => ({ path: 'worklog.csv' }),
     take_target: () => { const target = host.target; host.target = null; return target; },
     phone_state: () => ({ quiet: false, inexact: false, held: false }),
+    update_state: () => ({ can: true, step: 'none', version: null, percent: 0, problem: null, looked_ms: null, releases: 'https://github.com/SanX4/Caliper/releases' }),
+    update_look: () => own.update_state(), update_install: () => true,
   };
   const host = { onmessage: null, asked: [], target: null, own, postMessage(message) {
     const end = message.indexOf('\\n'), [id, command, method] = message.slice(0, end).split(' '), body = message.slice(end + 1);

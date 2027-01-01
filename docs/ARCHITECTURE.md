@@ -25,7 +25,7 @@ with backups.
 | `crates/core` | The data and all rules. Knows nothing about windows, pipes or Tauri |
 | `crates/protocol` | The contract between the programs, the named pipe, and the product's names |
 | `crates/cli` | `caliper-cli.exe`: the command line and the MCP server |
-| `crates/shell` | What both apps say outside their screens: notifications, the task at hand, files |
+| `crates/shell` | What both apps say outside their screens: notifications, the task at hand, files, what a release has for them |
 | `crates/sync` | The link between a phone and the computer: pairing, encryption, finding each other |
 | `crates/mobile` | The core as the Android app calls it, and what Android is to show and when |
 | `src-tauri` | `caliper.exe`: window, tray, notifications, shortcuts, the small window, connecting AI apps |
@@ -60,7 +60,8 @@ take a hundred megabytes.
 ## On Android
 
 The same screens run in the system's web view and reach the core through `crates/mobile` instead of
-Tauri. The app has no server and no service, and uses the network only for the user's own computer.
+Tauri. The app has no server and no service, and uses the network only for the user's own computer and
+for its own updates.
 
 - After every change, and whenever Android wakes the app, the core is asked for a `look`
   (`crates/mobile/src/look.rs`): what to notify of, what the running timer and the widget show, and
@@ -105,7 +106,22 @@ the rest.
 - An app made for Android 17 (`targetSdk` 37) has to ask the user for `ACCESS_LOCAL_NETWORK` before it
   may do this. With 36 Android gives it by itself.
 
-`scripts/android-release.ps1` makes the app for others. The key that signs it stays outside the
+## Updates
+
+Every release has a list of its files with their sums, `SHA256SUMS.txt`. Its names tell the version, so
+this one small file says all there is to know; `crates/shell/src/updates.rs` reads it. An older version
+is never taken.
+
+- On Windows the list needs a signature by the key of the releases, whose public half is in
+  `src-tauri/release-key.bin`. List, signature and file wait in `update` in the data folder and are
+  checked again before anything runs. Then a second run of `caliper.exe` runs the setup without
+  questions, or changes the files of a portable copy, and starts the app again, the old one if it did
+  not work. A version that has failed is not tried again by itself.
+- On Android `Updates.kt` hands the file to Android, which itself refuses another key.
+- `scripts/update-check.mjs` goes through all of it on Windows with releases of its own.
+
+`scripts/android-release.ps1` makes the app for others, and signs the list. Run it after
+`installer/package.ps1`; `scripts/release-check.mjs` says whether all files of a release are there. The key stays outside the
 repository: whoever has the app can only be given a version signed with the same one.
 
 `node scripts/link-check.mjs` connects the packaged Windows app and the phone's screens.

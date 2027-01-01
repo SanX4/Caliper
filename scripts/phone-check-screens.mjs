@@ -278,6 +278,36 @@ try {
     await is('a phone that keeps them quiet is told of', `caliperHost.asked.some(([m, p]) => m === 'phone_settings' && p.of === 'quiet')`);
     await rests('Settings');
 
+    // A new version: Updates.kt says the same as is said here.
+    const update = (more) => app.says('update', { can: true, step: 'none', version: null, percent: 0, problem: null, looked_ms: Date.now(), releases: 'https://github.com/SanX4/Caliper/releases', ...more });
+    await touch('.page button', 'Check now');
+    await is('it is looked for a new version', `caliperHost.asked.some(([m]) => m === 'update_look')`);
+    await update({ step: 'loading', version: '9.0.0', percent: 40 });
+    await is('one sees it coming', `document.querySelector('.page .state').textContent.includes('40%') && document.querySelector('button.look').disabled`);
+    await update({ step: 'ready', version: '9.0.0', percent: 100 });
+    await is('and that it is there', `!!document.querySelector('button.install') && !!document.querySelector('.dock .news')`);
+    await rests('Settings');
+    await js(`document.querySelector('button.install').scrollIntoView({ block: 'center', behavior: 'instant' })`);
+    await sleep(300);
+    check('its words have the width of the screen', await js(`document.querySelector('.state .label').offsetWidth > innerWidth * 0.8`));
+    await app.shot(join(root, '.cache/shots/phone-update.png'));
+    const speak = async (n) => {
+      await tap(await js(`(() => { const r = [...document.querySelectorAll('.page [role=radio]')].at(${n}); r.id = 'tongue${n}'; r.scrollIntoView({ block: 'center', behavior: 'instant' }); return '#tongue${n}'; })()`), 900);
+      await js(`document.querySelector('button.install').scrollIntoView({ block: 'center', behavior: 'instant' })`);
+      await sleep(300);
+    };
+    await speak(4);
+    await is('in Persian as well', `document.documentElement.dir === 'rtl' && document.querySelector('.state .label').offsetWidth > innerWidth * 0.8`);
+    await app.shot(join(root, '.cache/shots/phone-update-fa.png'));
+    await speak(3);
+    await is('and back', `document.documentElement.dir === 'ltr'`);
+    await tap('button.install', 500);
+    await is('a tap hands it to Android', `caliperHost.asked.some(([m]) => m === 'update_install')`);
+    await update({ step: 'ready', version: '9.0.0', percent: 100, problem: 'failed' });
+    await is('and one can try again if that did not work', `document.querySelector('.page .state .bad') && !document.querySelector('button.install').disabled`);
+    await update({ problem: 'away' });
+    await is('without the network it says so', `document.querySelector('.page .state .bad') && !document.querySelector('button.look').disabled`);
+
     // Files
     await touch('.page button', 'Save', 700);
     await is('a copy goes out', `caliperHost.asked.some(([m]) => m === 'copy_backup') && document.body.textContent.includes('The copy is saved')`);

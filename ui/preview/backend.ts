@@ -47,7 +47,7 @@ function parse(text: string) {
 }
 
 export function startBackend(first: Partial<Settings>) {
-  let settings: Settings = { language: 'fa', theme: 'dark', calendar: 'jalali', day_first: true, week_start: 6, reduce_motion: false, low_memory: false, sidebar_open: true, widget: false, day_start_hour: 0, remind_at_start: true, idle_min: 5, break_after_min: 60, still_busy_min: 120, focus_min: 25, break_min: 5, long_break_min: 15, shortcut_show: 'Ctrl+Shift+X', shortcut_add: null, ...first };
+  let settings: Settings = { language: 'fa', theme: 'dark', calendar: 'jalali', day_first: true, week_start: 6, reduce_motion: false, low_memory: false, sidebar_open: true, auto_update: true, widget: false, day_start_hour: 0, remind_at_start: true, idle_min: 5, break_after_min: 60, still_busy_min: 120, focus_min: 25, break_min: 5, long_break_min: 15, shortcut_show: 'Ctrl+Shift+X', shortcut_add: null, ...first };
   let rows: Row[] = [];
   let projects: string[] = [];
   let boards: Any[] = [];

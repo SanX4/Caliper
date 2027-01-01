@@ -6,7 +6,7 @@ in the data folder here, instead of the folder .caliper in your user profile.
 Keep the folder somewhere you can write to, such as a USB drive or Documents,
 not Program Files.
 
-To update, quit Caliper and unzip the new version over this folder. The data
+To update by hand, quit Caliper and unzip the new version over this folder. The data
 folder stays as it is.
 
 "Start with Windows", notifications and connected AI apps remember where this

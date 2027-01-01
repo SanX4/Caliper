@@ -7,7 +7,6 @@ Ordered by what a person using Caliper would miss first. See
 
 ## 1. Trust it with real work
 
-- **Update from inside the app**, as an offer you can switch off.
 - **Code signing**, so that Windows does not warn.
 - Try it on Windows 10, on slower computers, by touch and with a screen reader.
 - Try the Android app on phones of other makers, and with TalkBack.

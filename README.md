@@ -200,7 +200,7 @@ The [guide](docs/GUIDE.md) covers typing tasks, planning, focus sessions, connec
 - What is deleted goes to the **trash**. An AI cannot empty it.
 - A **backup** is made on every day you change something: 7 daily, 5 weekly and 12 monthly ones are kept. An AI cannot list, restore or delete them. If the data file is ever damaged, Caliper sets it aside and opens the newest good backup.
 - Files an AI attaches are **not run**: only plain documents, pictures, sound and video open with a click. Anything else is shown in its folder.
-- Caliper has **no account, no telemetry and no update check**. It does not go online by itself. What a connected AI app reads from your list does go to that app and its provider.
+- Caliper has **no account and no telemetry**. It goes online for one thing: once a day it asks GitHub for a new version of itself. That can be switched off, and nothing about you or your tasks is sent. What a connected AI app reads from your list does go to that app and its provider.
 
 ## Download
 
@@ -212,10 +212,11 @@ Get Caliper from the [latest release](https://github.com/SanX4/Caliper/releases/
 | `Caliper-<version>-windows-x64-setup.exe` | Installs for your user in a folder you choose, without administrator rights, in English or Persian. Adds a Start menu entry and an uninstaller, which asks whether to keep your tasks. They are in `%USERPROFILE%\.caliper`. |
 | `Caliper-<version>-windows-x64-portable.zip` | Unzip and run `caliper.exe`, also from a USB drive. While `portable.txt` is beside it, your tasks stay in the folder. |
 | `Caliper-<version>-android-arm64.apk` | The app for Android. Open it on the phone and allow the install. [How to connect it](docs/GUIDE.md#connect-a-phone) to the computer. |
-| `SHA256SUMS.txt` | Checksums of the files above. |
+| `SHA256SUMS.txt` | Checksums of the files above. Its signature, `SHA256SUMS.txt.sig`, is for the updates of the app. |
 
-What changed in each version is in the [changelog](CHANGELOG.md). To update, run the new setup over
-the old one: it closes Caliper by itself, and connected AI apps carry on.
+What changed in each version is in the [changelog](CHANGELOG.md). From 0.5.0 on, Caliper
+[updates itself](docs/GUIDE.md#updates). To come from an older version, run the new setup over the old
+one: it closes Caliper by itself, and connected AI apps carry on.
 
 > [!NOTE]
 > The downloads for Windows are not code-signed, so Windows SmartScreen may warn the first time you run them

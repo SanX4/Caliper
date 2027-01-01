@@ -27,6 +27,7 @@ node scripts\ui-check-plan.mjs       # planner, calendar, boards, habits, histor
 node scripts\ui-check-data.mjs       # backups, import, start with Windows, widget
 node scripts\installer-check.mjs     # installs, updates and uninstalls, in .cache
 node scripts\portable-check.mjs      # the portable copy, after installer\package.ps1
+node scripts\update-check.mjs        # updates both kinds of copy, from releases of its own
 node scripts\ui-motion.mjs           # frame times of the main movements with 500 tasks
 node scripts\link-check.mjs          # a phone's screens and the Windows app with one list
 node scripts\phone-check.mjs         # the phone's screens, without a phone

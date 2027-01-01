@@ -7,8 +7,11 @@ mod notify;
 mod registry;
 mod service;
 mod setup;
+mod signature;
 mod system;
 mod tray;
+mod update;
+mod web;
 mod widget;
 mod window;
 
@@ -26,9 +29,10 @@ struct Args {
     task: Option<Task>,
 }
 
-/// Something to do for the installer, instead of running the app.
+/// Something to do for the installer or an update, instead of running the app.
 enum Task {
     Quit,
+    Update,
     Uninstall { with_data: bool },
 }
 
@@ -44,6 +48,8 @@ fn parse_args() -> Args {
             dir = args.next().map(PathBuf::from);
         } else if arg == "--quit" {
             task = Some(Task::Quit);
+        } else if arg == "--update" {
+            task = Some(Task::Update);
         } else if arg == "--uninstall" {
             task = Some(Task::Uninstall { with_data: false });
         } else if arg == "--uninstall-with-data" {
@@ -70,6 +76,7 @@ fn main() {
     if let Some(task) = args.task {
         let done = match task {
             Task::Quit => setup::quit(&args.data_dir),
+            Task::Update => update::install(&args.data_dir, args.hidden),
             Task::Uninstall { with_data } => setup::uninstall(&args.data_dir, with_data),
         };
         std::process::exit(!done as i32);
@@ -77,6 +84,7 @@ fn main() {
     let server = match Server::bind(&args.data_dir) {
         Ok(server) => server,
         // Another instance owns the pipe: hand over to it and leave.
+        Err(_) if args.hidden => return,
         Err(_) => {
             if let Ok(mut client) = Client::connect(&args.data_dir, Actor::user()) {
                 window::allow_foreground(client.server_pid());
@@ -95,10 +103,10 @@ fn main() {
         .setup(move |app| {
             let handle = app.handle().clone();
             app.manage(window::Lifecycle::new(args.data_dir.join("webview")));
-            let service = Service::start(handle.clone(), &args.data_dir)?;
+            let service = Service::start(handle.clone(), &args.data_dir, args.hidden)?;
             app.manage(service.clone());
             tray::create(&handle, service.language())?;
-            ipc::start(server, service);
+            ipc::start(server, service.clone());
             std::thread::spawn(setup::remove_leftovers);
             if !args.hidden {
                 window::open(&handle);

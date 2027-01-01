@@ -44,6 +44,8 @@ pub struct Settings {
     /// Draws the window without the graphics card: less memory, more CPU.
     pub low_memory: bool,
     pub sidebar_open: bool,
+    /// Looks for a new version once a day and brings it. Off: only when asked to.
+    pub auto_update: bool,
     /// A small window with the task at hand while the main one is away.
     pub widget: bool,
     /// A task that is given a time gets a reminder for it.
@@ -77,6 +79,7 @@ impl Default for Settings {
             reduce_motion: false,
             low_memory: false,
             sidebar_open: true,
+            auto_update: true,
             widget: false,
             remind_at_start: true,
             idle_min: 5,
