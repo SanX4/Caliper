@@ -7,6 +7,8 @@ release may change how things work.
 
 ## [Unreleased]
 
+## [0.5.0] - 2027-01-01
+
 ### Added
 
 - **Caliper updates itself**, on Windows and on Android. Once a day it looks on GitHub for a new
@@ -112,7 +114,8 @@ The first public release.
 - `caliper-cli.exe` no longer needs the Visual C++ runtime, which a fresh Windows
   does not have.
 
-[Unreleased]: https://github.com/SanX4/Caliper/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/SanX4/Caliper/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/SanX4/Caliper/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/SanX4/Caliper/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/SanX4/Caliper/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/SanX4/Caliper/releases/tag/v0.3.0

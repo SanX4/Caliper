@@ -46,6 +46,8 @@
   hold reminders back.
 - Scanning the QR code with the camera of a phone. The rest of the connecting has been tried on one; the
   code can also be typed.
+- Updating the Android app from inside the app, on a real phone. If it does not work, install the new
+  version by hand as before. On Windows it has been tried, with releases of our own.
 - Waking from sleep with a reminder due, and a clock that is changed while Caliper runs.
 - Every AI app: Claude Code has been used for real. Claude Desktop, Cursor and Codex were checked
   only as far as their settings file.

@@ -191,7 +191,7 @@ source.
 ## Setup without questions
 
 ```powershell
-.\Caliper-0.4.0-windows-x64-setup.exe /VERYSILENT /DIR="D:\Apps\Caliper"
+.\Caliper-0.5.0-windows-x64-setup.exe /VERYSILENT /DIR="D:\Apps\Caliper"
 & "D:\Apps\Caliper\unins000.exe" /VERYSILENT                # keeps your tasks
 & "D:\Apps\Caliper\unins000.exe" /VERYSILENT /DELETEDATA    # deletes them and all backups
 ```
